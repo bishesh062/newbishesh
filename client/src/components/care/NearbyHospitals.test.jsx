@@ -42,7 +42,7 @@ const platformHospital = {
   sourceUrl: null,
   canPlotOnMap: true,
   temporarilyClosed: false,
-  isDemoData: true,
+  isDemoData: false,
   directionsUrl: 'https://www.openstreetmap.org/directions?engine=fossgis_osrm_car&route=27.7172,85.324;27.7046,85.3135',
 };
 const osmHospital = {
@@ -156,6 +156,16 @@ describe('NearbyHospitals', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Tap the map' }));
     expect(await screen.findByText(/Hospitals from OpenStreetMap could not be loaded just now/)).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Hospitals found' })).getByText('Synthetic General Hospital')).toBeInTheDocument();
+  });
+
+  it('labels a demo hospital as demo data and never as verified', async () => {
+    maps.nearbyHospitals.mockResolvedValue(result([{ ...platformHospital, isDemoData: true }]));
+    renderWithProviders(<NearbyHospitals />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tap the map' }));
+    const list = await screen.findByRole('list', { name: 'Hospitals found' });
+    expect(await within(list).findByText('Synthetic General Hospital')).toBeInTheDocument();
+    expect(within(list).getByText('Demo data')).toBeInTheDocument();
+    expect(within(list).queryByText('Verified hospital')).not.toBeInTheDocument();
   });
 
   it('lists Google places without putting them on the map', async () => {

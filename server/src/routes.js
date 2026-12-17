@@ -2,8 +2,13 @@
  * Mounts every module's router under /api. Adding a module = one line here.
  */
 import { Router } from 'express';
+import mongoose from 'mongoose';
+import swaggerUi from 'swagger-ui-express';
 import { authenticate } from './common/middleware/auth.js';
+import { buildOpenApiDocument } from './common/openapi.js';
+import { env } from './config/env.js';
 import { isDatabaseConnected } from './config/db.js';
+import { WorkerHeartbeat } from './modules/jobs/workerHeartbeat.model.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { meRouter } from './modules/users/users.routes.js';
 import { organizationsRouter, membershipsRouter } from './modules/organizations/organizations.routes.js';
@@ -42,6 +47,23 @@ export function buildApiRouter() {
     });
   });
 
+  // Readiness for load balancers and uptime monitors: the database answers a ping, and (when
+  // workers run as separate processes) at least one worker reported in the last two minutes.
+  // /health above stays a cheap liveness check.
+  api.get('/health/ready', async (req, res) => {
+    const checks = { database: 'down', worker: 'unknown' };
+    try {
+      await mongoose.connection.db.admin().ping();
+      checks.database = 'up';
+      const recent = await WorkerHeartbeat.countDocuments({ lastTickAt: { $gte: new Date(Date.now() - 2 * 60_000) } });
+      checks.worker = recent > 0 ? 'up' : 'down';
+    } catch {
+      // Reported as down below.
+    }
+    const ready = checks.database === 'up' && checks.worker === 'up';
+    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not_ready', ...checks, time: new Date().toISOString() });
+  });
+
   api.use('/meta', metaRouter);
   api.use('/auth', authRouter);
   api.use('/me', meRouter);
@@ -71,6 +93,13 @@ export function buildApiRouter() {
   api.use('/prescriptions', authenticate, prescriptionsRouter);
   api.use('/expenses', authenticate, expensesRouter);
   api.use('/medications', authenticate, medicationsRouter);
+
+  if (env.apiDocsEnabled) {
+    let document;
+    const openApi = () => (document ??= buildOpenApiDocument(api, { title: `${env.APP_NAME} API`, version: '0.1.0' }));
+    api.get('/openapi.json', (req, res) => res.json(openApi()));
+    api.use('/docs', swaggerUi.serve, (req, res, next) => swaggerUi.setup(openApi(), { customSiteTitle: `${env.APP_NAME} API` })(req, res, next));
+  }
 
   return api;
 }

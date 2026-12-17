@@ -143,7 +143,7 @@ function HospitalItem({ h, providerName, travel, canRoute, routeShown, onToggleR
           </p>
           {h.address && <p className="text-sm text-slate-600">{h.address}</p>}
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {h.verified ? <Badge tone="green" icon={BadgeCheck}>Verified hospital</Badge> : <Badge tone="slate">{h.source === 'osm' ? 'OpenStreetMap' : 'Google Maps'}</Badge>}
+            {h.verified && h.isDemoData ? null : h.verified ? <Badge tone="green" icon={BadgeCheck}>Verified hospital</Badge> : <Badge tone="slate">{h.source === 'osm' ? 'OpenStreetMap' : 'Google Maps'}</Badge>}
             <Badge tone={em.tone}>{em.text}{h.emergency.status === 'available' && h.emergency.is24x7 ? ' · 24 hours' : ''}</Badge>
             {h.temporarilyClosed && <Badge tone="amber">Temporarily closed, according to Google</Badge>}
             <DemoBadge show={h.isDemoData} />

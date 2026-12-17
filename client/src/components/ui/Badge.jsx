@@ -33,7 +33,9 @@ export function StatusBadge({ status, label }) {
   return <Badge tone={STATUS_TONES[status] ?? 'slate'}>{label ?? titleCase(status)}</Badge>;
 }
 
-export function VerifiedBadge() {
+/** "Verified" by the platform team. Never shown for development seed data (its DemoBadge says so instead). */
+export function VerifiedBadge({ demo = false }) {
+  if (demo) return null;
   return <Badge tone="green" icon={BadgeCheck}>Verified</Badge>;
 }
 

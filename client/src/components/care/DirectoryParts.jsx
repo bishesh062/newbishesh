@@ -55,7 +55,7 @@ export function OrganizationCard({ org }) {
           <p className="font-semibold text-slate-900">{org.name}</p>
           <p className="text-sm text-slate-600">{addressLine(org.address) || 'Address not listed'}</p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            <VerifiedBadge />
+            <VerifiedBadge demo={org.isDemoData} />
             {org.is24x7 && <Badge tone="blue" icon={Clock}>Open 24 hours</Badge>}
             {org.details?.emergency?.available && <Badge tone="red">Emergency service</Badge>}
             {org.details?.homeDelivery && <Badge tone="brand" icon={Truck}>Home delivery</Badge>}

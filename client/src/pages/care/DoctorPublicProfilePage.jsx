@@ -30,7 +30,7 @@ export default function DoctorPublicProfilePage() {
               <div>
                 <h1 className="text-2xl font-bold">{d.title ? `${d.title} ` : ''}{d.displayName}</h1>
                 <p className="text-slate-600">{d.specialization}</p>
-                <div className="mt-2 flex flex-wrap gap-2">{d.verified && <VerifiedBadge />}<DemoBadge show={d.isDemoData} /></div>
+                <div className="mt-2 flex flex-wrap gap-2">{d.verified && <VerifiedBadge demo={d.isDemoData} />}<DemoBadge show={d.isDemoData} /></div>
                 <p className="mt-2 text-sm text-slate-600">{d.licenseCouncil} registration no. {d.licenseNumber}</p>
                 {d.isDemoData && <p className="mt-1 text-xs text-violet-700">Demo profile for development — not a real doctor.</p>}
               </div>

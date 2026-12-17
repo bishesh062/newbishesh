@@ -6,18 +6,21 @@ Legend: ✅ built and covered by automated tests · 🟡 built, only partly veri
 
 Nothing here is production-ready. See "Known gaps" before relying on any part of it.
 
-## Last verification — 17 Dec 2026
+## Last verification — 17 Dec 2026 (Phase 9)
 
 | Check | Command | Result |
 |---|---|---|
 | Lint (server, client, end-to-end tests) | `npm run lint` | clean |
-| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 24 files, 182 tests passed (90.5% of lines) |
-| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 18 files, 56 tests passed (30.7% of lines) |
-| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed; run twice in a row, 46 of 46 passed |
+| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 25 files, 190 tests passed (91.4% of lines) |
+| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 18 files, 57 tests passed (30.8% of lines) |
+| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed (Phase 8: run twice in a row, 46 of 46 passed) |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 | Client production build | `npm run build` | succeeds |
 | Live API smoke test of the pharmacy flow (Phase 5; synthetic accounts, local dev database) | script, not in the repo | 34 of 34 checks passed |
 | Live API smoke test of expenses and maps (Phase 6) | script, not in the repo | 27 of 27 checks passed; live Overpass not reached (see below) |
+| Production mode without Docker (Phase 9): API serving the built web app, separate worker, `NODE_ENV=production`, indexes built by script | script, not in the repo | Health and readiness 200 with the worker running; API docs off; pages, deep links and assets served with CSP, HSTS, `nosniff` and correct caching; sign-in with `Secure` cookies survives a reload; demo records show "Demo data" and no "Verified" badge or phone links |
+| Seed and index scripts (Phase 9, temporary in-memory MongoDB) | `npm run seed`, `npm run db:indexes -w server` | Seed added 6 labelled accounts; a second run refused; production and remote databases refused; all declared indexes present |
+| Docker image, docker-compose, CI workflow | — | **Not run**: no Docker on the development machine, and the workflow has not been pushed to GitHub yet. YAML syntax checked only. |
 | Live API smoke test of Phase 7 (API and its in-process worker, synthetic accounts) | script, not in the repo | Medication reminders 31/31, announcements 7/7, system status 8/8. Health information failed on a real time-zone bug, then passed 11/11 after the fix. Audit entries for 9 admin actions present. |
 
 Since Phase 8 the main flows run in a real (headless) Chromium browser against the production build. `docs/testing.md` lists what each test covers and what is still unverified: live email, push and map services, other browsers, screen readers and several server processes.
@@ -151,18 +154,29 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - A membership's stored permissions now count only where the organisation type allows them.
 - The organisation profile used its own upload button, which allowed a second upload while one was running.
 
-### 9. Deployment, seed data and documentation ⬜
-- Seed script with clearly labelled demo data. It must refuse to run in production and add no emergency numbers. (`npm run seed` is declared but `server/scripts/seed.js` does not exist yet.)
-- OpenAPI documentation at `/api/docs`.
-- README, architecture, database, API, security, setup, deployment, backup and medical-safety documents.
-- Production configuration (`.env.example` complete), index creation at deploy time, docker-compose, CI (lint, tests, build, end-to-end), monitoring and error logging.
+### 9. Deployment, seed data and documentation ✅ (Docker and CI 🟡 not run)
+- **Production build:** the API can serve the built web app itself (`CLIENT_DIST_DIR`): one origin, so cookies stay `SameSite=Strict` and no CORS is needed. Hashed assets are cached for a year, `index.html` never; deep links fall back to the app; unknown `/api` paths stay JSON 404s. A Content Security Policy allows only the site itself and the OpenStreetMap tile server.
+- **Configuration:** `server/.env.example`, `client/.env.example` and `deploy/production.env.example` cover every variable. Production refuses an http `CLIENT_URL` (new), on top of the existing checks (secret length, secure cookies, database address, real email provider). API docs are off in production unless `API_DOCS_ENABLED=true`.
+- **Database:** `npm run db:indexes -w server` creates declared indexes at deploy time (with `MONGODB_AUTO_INDEX=false`) and lists undeclared ones without dropping them. `npm run docs:db -w server` generates `docs/database-reference.md` from the models.
+- **Demo data:** `npm run seed` (`--reset`, `--remove`) adds 1 patient, 2 doctors, 2 hospitals, 1 pharmacy with stock and 6 medicines citing the WHO Model List, all flagged as seed data, named "Demo …" and on the reserved `demo.example.test` domain. No emergency numbers, phone numbers, administrator or articles. It refuses production and non-local databases.
+  - Demo records now show a "Demo data" badge **instead of** "Verified", and a demo pharmacy's licence says it has not been checked.
+- **Hosting:** multi-stage `Dockerfile` (API and worker from one image, non-root, health check); `docker-compose.yml` with MongoDB (no published port), API, worker and Caddy (automatic HTTPS); `deploy/Caddyfile`.
+- **Monitoring:** `GET /api/health` (liveness) and new `GET /api/health/ready` (database and a worker heartbeat in the last 2 minutes, else 503). Logs are JSON with request ids; bodies, headers, cookies and query strings are never logged.
+- **CI:** `.github/workflows/ci.yml` runs lint, tests, build, `npm audit --audit-level=high`, the Playwright tests and a Docker build that checks the image refuses an unsafe configuration.
+- **API documentation:** OpenAPI 3.1 generated from the route table and Zod schemas (211 operations), Swagger UI at `/api/docs`. A test fails if a route is missing.
+- **Documents:** `README.md`; `docs/setup.md`, `architecture.md`, `database-design.md`, `database-reference.md`, `api-documentation.md`, `security.md`, `medical-safety.md`, `deployment.md` (including every external service), `backup.md`; `testing.md` updated.
+
+**What turned up and was fixed:**
+- **Demo and seed records showed a "Verified" badge** wherever they were verified, which would have presented demonstration data as checked. Fixed in the doctor, hospital and pharmacy directories and profiles and in nearby hospitals, with a client test that fails without the fix.
+- Disconnecting from the database left a listener behind, which logged a spurious "disconnected" warning after scripts finished.
 
 ## Running it locally
 
 1. `npm install`
 2. `npm run db:dev` starts a local MongoDB with its data kept in `server/.data/db`. Leave it running.
 3. `npm run create-admin -- --email you@example.org` creates the first Super Admin.
-4. `npm run dev` starts the API (http://localhost:4000/api) and the web app (http://localhost:5173).
+4. Optional: `npm run seed` adds clearly labelled demo data (see `docs/setup.md`).
+5. `npm run dev` starts the API (http://localhost:4000/api) and the web app (http://localhost:5173).
 
 Tests: `npm test` (server and client) and `npm run test:e2e` (browser). See `docs/testing.md`.
 
@@ -184,5 +198,11 @@ Reminders, notification emails and announcements are sent by the background work
 - **The nearby-hospital list waits for a slow map service** for up to `MAPS_TIMEOUT_MS` (8 seconds by default) before showing verified hospitals only. The emergency instructions, first-aid steps and numbers on the same page never wait for it.
 - **A danger sign written as negated ("no chest pain") is correctly ignored**, but it is not shown back in the list of symptoms the checker understood as absent.
 - **Client component tests cover 31% of client code.** Most pages are exercised only by the end-to-end tests, in Chromium only.
-- **`MONGODB_AUTO_INDEX` is not yet in `.env.example`.** Indexes are built at start-up by default; production should build them at deploy time instead (Phase 9).
-- **`npm run seed` fails** because the seed script is not written yet (Phase 9).
+- **The Docker image, docker-compose, Caddy and the CI workflow have never run.** They were written without Docker, and the workflow runs only once it is pushed to GitHub. The backup and restore commands in `docs/backup.md` are also untested (no MongoDB tools locally). The production mode itself was tested without Docker.
+- **No hosting, domain or email provider is set up.** Deploying needs a server or platform account, a domain, an SMTP or Resend account and, optionally, VAPID keys and map servers. `docs/deployment.md` lists each step.
+- **One API process only.** Local file storage and rate-limit counters are per machine. More processes need object storage and a shared rate-limit store (`docs/architecture.md#scaling`).
+- **Map tiles come from `tile.openstreetmap.org`,** whose usage policy forbids heavy use. Production traffic needs a tile provider.
+- **The application connects as the MongoDB root user** in the compose template until an app user is created (`docs/deployment.md`, step 4).
+- **No error-tracking service** (such as Sentry) and no log shipping are integrated; logs go to stdout.
+- **No account deletion or data export for patients**, no decided retention period, and no legal review of privacy, consent or retention (`docs/security.md#open-items`).
+- **Response bodies are not described in the OpenAPI document**, only parameters, request bodies and access rules.

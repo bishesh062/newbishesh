@@ -39,6 +39,11 @@ const schema = z.object({
   CLIENT_URL: z.url().default('http://localhost:5173'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   TRUST_PROXY: z.string().default('false'),
+  // Optional: path to the built web app (client/dist). When set, the API also serves it, so one
+  // process answers both the pages and /api (see docs/deployment.md).
+  CLIENT_DIST_DIR: optionalString,
+  // Interactive API reference at /api/docs and /api/openapi.json. Default: on, except in production.
+  API_DOCS_ENABLED: z.enum(['true', 'false', '1', '0']).optional(),
 
   // Authentication
   JWT_ACCESS_SECRET: optionalString,
@@ -101,6 +106,7 @@ function loadEnv() {
   env.isProduction = env.NODE_ENV === 'production';
   env.isTest = env.NODE_ENV === 'test';
   env.corsOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+  env.apiDocsEnabled = env.API_DOCS_ENABLED === undefined ? !env.isProduction : ['true', '1'].includes(env.API_DOCS_ENABLED);
 
   if (env.isProduction) {
     const fatal = [];
@@ -109,6 +115,10 @@ function loadEnv() {
     }
     if (!env.COOKIE_SECURE) fatal.push('COOKIE_SECURE must be true in production (cookies over HTTPS only).');
     if (!process.env.MONGODB_URI) fatal.push('MONGODB_URI must be set explicitly in production.');
+    const local = (url) => ['localhost', '127.0.0.1'].includes(new URL(url).hostname);
+    if (!env.CLIENT_URL.startsWith('https://') && !local(env.CLIENT_URL)) {
+      fatal.push('CLIENT_URL must use https:// in production (links in emails point to it).');
+    }
     if (env.EMAIL_PROVIDER === 'console' || env.EMAIL_PROVIDER === 'memory') {
       fatal.push('EMAIL_PROVIDER must be a real provider (smtp or resend) in production.');
     }

@@ -1,0 +1,6 @@
+# Caddy obtains and renews the HTTPS certificate for $DOMAIN automatically (Let's Encrypt), once
+# the domain's DNS points at this server and ports 80 and 443 are open.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:4000
+}

@@ -67,6 +67,8 @@ export function requireRole(...roles) {
     }
     return next();
   };
+  middleware.openapi = { roles };
+  return middleware;
 }
 
 export function requireVerifiedEmail(req, res, next) {

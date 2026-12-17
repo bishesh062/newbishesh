@@ -16,7 +16,7 @@ import { effectivePermissions } from '../users/users.service.js';
 import { recordAudit } from '../audit/audit.service.js';
 
 export function orgAccess(permission, { types } = {}) {
-  return async (req, res, next) => {
+  const middleware = async (req, res, next) => {
     const { orgId } = req.params;
     if (!mongoose.isValidObjectId(orgId)) throw errors.notFound('Organization');
 
@@ -51,6 +51,8 @@ export function orgAccess(permission, { types } = {}) {
     req.membership = { ...membership, permissions };
     next();
   };
+  middleware.openapi = { orgPermission: permission ?? null, orgTypes: types ?? null };
+  return middleware;
 }
 
 /** Use after orgAccess for operations only allowed once the platform has verified the organisation. */

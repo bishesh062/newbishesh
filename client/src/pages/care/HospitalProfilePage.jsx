@@ -73,7 +73,7 @@ export default function HospitalProfilePage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{h.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <VerifiedBadge />
+              <VerifiedBadge demo={h.isDemoData} />
               {h.details?.hospitalType && <Badge>{HOSPITAL_TYPES[h.details.hospitalType] ?? h.details.hospitalType}</Badge>}
               <DemoBadge show={h.isDemoData} />
             </div>

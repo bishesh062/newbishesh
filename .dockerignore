@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+deploy/production.env
+server/storage
+server/.data
+playwright-report
+test-results
+.git
+.github
+e2e
+**/*.test.js
+**/*.test.jsx
+server/tests

@@ -68,7 +68,7 @@ export default function PharmacyProfilePage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">{p.name}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <VerifiedBadge />
+              <VerifiedBadge demo={p.isDemoData} />
               {d.homeDelivery && <Badge tone="brand" icon={Truck}>Home delivery</Badge>}
               <DemoBadge show={p.isDemoData} />
             </div>
@@ -88,7 +88,7 @@ export default function PharmacyProfilePage() {
         </div>
         <div className="space-y-6">
           <Card title="Licence">
-            <p className="mb-1.5 flex items-center gap-2 text-sm"><ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" /><span>Checked by our team</span></p>
+            {p.isDemoData ? <p className="mb-1.5 text-sm text-purple-800">Demonstration data: this licence has not been checked.</p> : <p className="mb-1.5 flex items-center gap-2 text-sm"><ShieldCheck className="h-4 w-4 text-emerald-700" aria-hidden="true" /><span>Checked by our team</span></p>}
             <dl className="space-y-1.5 text-sm">
               {d.licenseNumber && <div><dt className="inline text-slate-600">Licence no.: </dt><dd className="inline font-medium">{d.licenseNumber}</dd></div>}
               {d.licenseAuthority && <div><dt className="inline text-slate-600">Issued by: </dt><dd className="inline">{d.licenseAuthority}</dd></div>}

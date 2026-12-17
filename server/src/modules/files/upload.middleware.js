@@ -22,6 +22,7 @@ const memoryUpload = multer({
 export function uploadSingle(field = 'file', { kinds = ['pdf', 'image'] } = {}) {
   const allowed = new Set(kinds.flatMap((k) => KINDS[k]));
   const parse = memoryUpload.single(field);
+  parse.openapi = { upload: { field, kinds } };
   return [
     parse,
     async (req, res, next) => {

@@ -1,0 +1,60 @@
+# Production-style deployment on one server: Caddy (HTTPS) → API (+ web app) and a worker,
+# with MongoDB in a container. See docs/deployment.md for every step, including MongoDB Atlas
+# instead of the mongo service, backups and updates.
+#
+#   cp deploy/production.env.example deploy/production.env   # then fill it in
+#   docker compose build
+#   docker compose run --rm api node scripts/db-indexes.js
+#   docker compose up -d
+#
+# Not run on the development machine (no Docker there): treat it as unverified until you run it.
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    env_file: deploy/production.env
+    volumes:
+      - mongo-data:/data/db
+    # No published ports: only the api and worker containers can reach the database.
+
+  api:
+    build: .
+    restart: unless-stopped
+    env_file: deploy/production.env
+    environment:
+      RUN_JOBS_IN_PROCESS: "false"
+      TRUST_PROXY: "1"
+    volumes:
+      - storage:/data/storage
+    depends_on: [mongo]
+
+  worker:
+    build: .
+    restart: unless-stopped
+    command: ["node", "src/worker.js"]
+    env_file: deploy/production.env
+    volumes:
+      - storage:/data/storage
+    depends_on: [mongo]
+    healthcheck:
+      disable: true
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    env_file: deploy/production.env
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [api]
+
+volumes:
+  mongo-data:
+  storage:
+  caddy-data:
+  caddy-config:

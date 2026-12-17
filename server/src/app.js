@@ -10,6 +10,7 @@ import { requestContext } from './common/middleware/requestContext.js';
 import { sanitizeBody } from './common/middleware/sanitize.js';
 import { apiLimiter } from './common/middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './common/middleware/errorHandler.js';
+import { serveClient } from './common/middleware/serveClient.js';
 import { buildApiRouter } from './routes.js';
 
 export function createApp() {
@@ -41,6 +42,7 @@ export function createApp() {
 
   app.use('/api', apiLimiter, buildApiRouter());
   app.use('/api', notFoundHandler);
+  if (env.CLIENT_DIST_DIR) app.use(serveClient(env.CLIENT_DIST_DIR));
   app.use(notFoundHandler);
   app.use(errorHandler);
 

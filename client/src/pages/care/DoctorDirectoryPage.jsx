@@ -22,7 +22,7 @@ export function DoctorCard({ d }) {
           <p className="font-semibold text-slate-900">{d.title ? `${d.title} ` : ''}{d.displayName}</p>
           <p className="text-sm text-slate-600">{d.specialization}{d.experienceYears ? ` · ${d.experienceYears} yrs experience` : ''}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
-            {d.verified && <VerifiedBadge />}
+            {d.verified && <VerifiedBadge demo={d.isDemoData} />}
             <DemoBadge show={d.isDemoData} />
           </div>
           {d.affiliations?.length > 0 && (

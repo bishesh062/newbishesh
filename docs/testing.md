@@ -56,6 +56,7 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 | Appointments | `appointments.test.js` |
 | Notifications | `affiliations-notifications-patients.test.js`, `medications.test.js`, `announcements-system.test.js` |
 | Expenses | `expenses.test.js` |
+| Deployment | `deployment.test.js`: every route is in the OpenAPI document with the right access description; `/api/docs` served; readiness check (database and worker heartbeat); serving the built web app (caching, CSP, 404s, refuses without a build); seed rules (labelled, no emergency numbers or admin, idempotent, removal leaves real records alone, local databases only) |
 
 ### End-to-end tests (`e2e/tests/`)
 
@@ -121,8 +122,15 @@ This was done by hand; there is no automated mutation testing.
 
 ## Coverage (17 December 2026)
 
-- **Server:** 90.5% of lines, 73.3% of branches, 88.7% of functions (24 files, 182 tests).
-- **Client components:** 30.7% of lines across all client source files (18 files, 56 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+- **Server:** 91.4% of lines, 74.3% of branches, 89.6% of functions (25 files, 190 tests).
+- **Client components:** 30.8% of lines across all client source files (18 files, 57 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request: lint, server and client tests,
+build and `npm audit --audit-level=high`; the Playwright tests (report uploaded on failure); and a
+Docker image build that checks the image refuses an unsafe production configuration. It has not
+run yet: it starts working once it is pushed to GitHub.
 
 ## What the tests do not cover
 
@@ -130,6 +138,7 @@ This was done by hand; there is no automated mutation testing.
 - **Other browsers and real devices:** end-to-end tests run in Chromium only (desktop and a phone profile), one test at a time.
 - **Several API or worker processes** sharing one database. Job locking is tested in one process.
 - **Load and response times** under real traffic.
+- **The Docker image and Compose setup**, backups and restores: not run on the development machine (no Docker). The production mode was tested without Docker. See `docs/deployment.md`.
 - **Screen readers and full keyboard walkthroughs.** Automated checks find only part of accessibility problems; a manual review is still needed.
 - **Clinical correctness.** The tests prove the safety behaviours work as written, not that the symptom rules or medicine entries are clinically right. Those are unreviewed drafts.
 

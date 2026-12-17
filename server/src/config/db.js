@@ -19,6 +19,8 @@ export async function connectDatabase(uri = env.MONGODB_URI) {
 }
 
 export async function disconnectDatabase() {
+  // A deliberate shutdown is not worth a warning.
+  mongoose.connection.removeAllListeners('disconnected');
   await mongoose.disconnect();
 }
 

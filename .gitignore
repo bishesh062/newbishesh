@@ -21,3 +21,6 @@ test-results/
 *.log
 .vscode/*
 !.vscode/extensions.json
+
+# filled-in production settings
+deploy/production.env
