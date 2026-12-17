@@ -202,8 +202,10 @@ listed. To add map search ([maps.md](maps.md)):
   budget alerts, then `MAPS_PROVIDER=google` and `GOOGLE_MAPS_SERVER_API_KEY`. Never tested live.
 - **Map tiles:** the web app loads tiles from `tile.openstreetmap.org`, whose
   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) forbids heavy use.
-  For real traffic use a tile provider or your own tile server, and update the tile URL in
-  `client/src/components/common/MapView.jsx` and the `img-src` origin in `server/src/common/middleware/serveClient.js`.
+  For real traffic use a tile provider or your own tile server: build the image with
+  `--build-arg VITE_MAP_TILE_URL=https://tiles.example.com/{z}/{x}/{y}.png` (and
+  `VITE_MAP_TILE_ATTRIBUTION` as the provider requires), and set `MAP_TILE_ORIGIN` to the same
+  origin so the Content Security Policy allows the tiles.
 
 ### SMS
 

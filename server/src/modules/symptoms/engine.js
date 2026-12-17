@@ -88,12 +88,14 @@ export function evaluate(input, { clinicallyReviewed = false } = {}) {
   const sources = new Map([...selected].map((id) => [id, 'selected']));
   const flags = new Map((input.redFlags ?? []).map((id) => [id, { source: 'answered' }]));
   let negated = [];
+  let negatedFlags = [];
 
   if (input.freeText) {
     const found = extractFindings(input.freeText);
     for (const s of found.symptoms) if (!sources.has(s.id)) sources.set(s.id, 'text');
     for (const f of found.redFlags) if (!flags.has(f.id)) flags.set(f.id, { source: 'text', matched: f.matched });
     negated = found.negated.filter((n) => !sources.has(n.id));
+    negatedFlags = found.negatedRedFlags.filter((f) => !flags.has(f.id));
   }
   const symptomIds = [...sources.keys()];
   const ctx = {
@@ -106,7 +108,9 @@ export function evaluate(input, { clinicallyReviewed = false } = {}) {
 
   const matchedSymptoms = symptomIds.map((id) => ({ id, label: SYMPTOM_BY_ID.get(id).label, source: sources.get(id) }));
   const ruleSet = { version: RULESET_VERSION, status: clinicallyReviewed ? 'reviewed' : 'draft', clinicallyReviewed };
-  const base = { matchedSymptoms, negatedSymptoms: negated.map(({ id, label }) => ({ id, label })), ruleSet, disclaimer: DISCLAIMER };
+  const base = { matchedSymptoms, negatedSymptoms: negated.map(({ id, label }) => ({ id, label })),
+    negatedDangerSigns: negatedFlags.map(({ id, question, matched }) => ({ id, question, matched })),
+    ruleSet, disclaimer: DISCLAIMER };
 
   // 1. Danger signs first: nothing else is evaluated.
   if (flags.size) {

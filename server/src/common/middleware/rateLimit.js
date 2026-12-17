@@ -35,6 +35,13 @@ export const emailLimiter = limiter({
   message: 'Too many email requests. Please try again later.',
 });
 
+/** Personal data export (a large read per request). */
+export const dataExportLimiter = limiter({
+  windowMs: 60 * 60_000,
+  limit: 5,
+  message: 'You have downloaded your data several times in the last hour. Please try again later.',
+});
+
 /** Public, unauthenticated search endpoints that may call paid external APIs (maps). */
 export const externalApiLimiter = limiter({
   windowMs: 60_000,

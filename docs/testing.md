@@ -56,6 +56,7 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 | Appointments | `appointments.test.js` |
 | Notifications | `affiliations-notifications-patients.test.js`, `medications.test.js`, `announcements-system.test.js` |
 | Expenses | `expenses.test.js` |
+| Personal data export | `data-export.test.js`: own records only, finalised notes only, no secrets, deleted records or other people's data; audit entry; sign-in required |
 | Deployment | `deployment.test.js`: every route is in the OpenAPI document with the right access description; `/api/docs` served; readiness check (database and worker heartbeat); serving the built web app (caching, CSP, 404s, refuses without a build); seed rules (labelled, no emergency numbers or admin, idempotent, removal leaves real records alone, local databases only) |
 
 ### End-to-end tests (`e2e/tests/`)
@@ -68,6 +69,7 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 | Medicine search, pharmacy order processing | `pharmacy.spec.js` |
 | Emergency hospital discovery (mobile) | `emergency.mobile.spec.js` |
 | Expense tracking | `patient.spec.js`, `pharmacy.spec.js` |
+| Personal data download | `patient.spec.js` |
 | Accessibility of the public pages | `accessibility.spec.js` (14 pages), plus axe checks inside every flow |
 
 ### Security: attempts the backend must reject
@@ -122,8 +124,8 @@ This was done by hand; there is no automated mutation testing.
 
 ## Coverage (17 December 2026)
 
-- **Server:** 91.4% of lines, 74.3% of branches, 89.6% of functions (25 files, 190 tests).
-- **Client components:** 30.8% of lines across all client source files (18 files, 57 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+- **Server:** 91.5% of lines, 74.4% of branches, 89.7% of functions (26 files, 195 tests).
+- **Client components:** 31.0% of lines across all client source files (19 files, 59 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
 
 ## Continuous integration
 

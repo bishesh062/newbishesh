@@ -4,6 +4,9 @@ import { authenticate } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
 import { phone, requiredText } from '../../common/validation.js';
 import * as usersService from './users.service.js';
+import { exportPersonalData } from './dataExport.service.js';
+import { dataExportLimiter } from '../../common/middleware/rateLimit.js';
+import { recordAudit } from '../audit/audit.service.js';
 
 export const meRouter = Router();
 meRouter.use(authenticate);
@@ -50,4 +53,13 @@ meRouter.patch('/', validate({ body: updateAccountSchema }), async (req, res) =>
 
 meRouter.put('/notification-preferences', validate({ body: preferencesSchema }), async (req, res) => {
   res.json({ data: await usersService.updateNotificationPreferences(req.auth.userId, req.body) });
+});
+
+/** "Download my data": the person's own records as one JSON file (see dataExport.service.js). */
+meRouter.get('/export', dataExportLimiter, async (req, res) => {
+  const data = await exportPersonalData(req.auth.userId);
+  await recordAudit(req, { action: 'user.data_export', resourceType: 'user', resourceId: req.auth.userId, subjectPatient: req.auth.userId });
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Content-Disposition', `attachment; filename="my-health-data-${data.about.generatedAt.slice(0, 10)}.json"`);
+  res.json(data);
 });

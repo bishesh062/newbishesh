@@ -3,8 +3,8 @@
  *  - /assets/* have content hashes in their names, so browsers may cache them for a year;
  *  - index.html is never cached, so a new release is picked up on the next visit;
  *  - any other GET for a page (not /api, not a file) returns index.html: the app's router takes over.
- * Pages get a Content-Security-Policy that allows map tiles from tile.openstreetmap.org and
- * nothing else from outside.
+ * Pages get a Content-Security-Policy that allows map tiles from one origin (MAP_TILE_ORIGIN,
+ * tile.openstreetmap.org by default) and nothing else from outside.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,7 +13,7 @@ import helmet from 'helmet';
 
 export const TILE_ORIGIN = 'https://tile.openstreetmap.org';
 
-export function serveClient(dir) {
+export function serveClient(dir, { tileOrigin = TILE_ORIGIN } = {}) {
   const distDir = path.resolve(dir);
   const indexFile = path.join(distDir, 'index.html');
   if (!fs.existsSync(indexFile)) {
@@ -24,7 +24,7 @@ export function serveClient(dir) {
     helmet.contentSecurityPolicy({
       directives: {
         defaultSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', 'blob:', TILE_ORIGIN],
+        imgSrc: ["'self'", 'data:', 'blob:', tileOrigin],
         connectSrc: ["'self'"],
         workerSrc: ["'self'"],
         objectSrc: ["'none'"],

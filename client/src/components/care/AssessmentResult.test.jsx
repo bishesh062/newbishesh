@@ -23,6 +23,11 @@ describe('AssessmentResult', () => {
     expect(screen.getByText(/not a diagnosis/i)).toBeInTheDocument();
   });
 
+  it('shows danger signs the person said they do not have, in their own words', () => {
+    renderWithProviders(<AssessmentResult result={{ ...base, level: 'self_care', headline: 'Self-care may be enough for now', advice: [], negatedDangerSigns: [{ id: 'chest_pain', question: 'Chest pain?', matched: 'chest pain' }], ruleSet: { version: 'v1', clinicallyReviewed: true } }} />);
+    expect(screen.getByText(/danger signs you said you do not have/i).parentElement).toHaveTextContent('“chest pain”. If any of them is happening, get emergency help now.');
+  });
+
   it('renders emergency results as an alert with the emergency link', () => {
     renderWithProviders(<AssessmentResult result={{ ...base, level: 'emergency', headline: 'Get emergency help now', advice: [], reasons: [{ ruleId: 'infant_fever', text: 'Any fever in a baby under 3 months old needs to be checked urgently in hospital.' }], ruleSet: { version: 'v1', clinicallyReviewed: true } }} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/get emergency help now/i);

@@ -42,6 +42,12 @@ const schema = z.object({
   // Optional: path to the built web app (client/dist). When set, the API also serves it, so one
   // process answers both the pages and /api (see docs/deployment.md).
   CLIENT_DIST_DIR: optionalString,
+  // Origin the web app may load map tiles from (Content-Security-Policy img-src). Must match the
+  // client's VITE_MAP_TILE_URL.
+  MAP_TILE_ORIGIN: z
+    .url({ protocol: /^https?$/ })
+    .default('https://tile.openstreetmap.org')
+    .transform((v) => new URL(v).origin),
   // Interactive API reference at /api/docs and /api/openapi.json. Default: on, except in production.
   API_DOCS_ENABLED: z.enum(['true', 'false', '1', '0']).optional(),
 

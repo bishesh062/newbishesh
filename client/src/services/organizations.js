@@ -26,7 +26,21 @@ export const orgApi = {
 
 /** Opens a private file (authenticated download) in a new tab or saves it. */
 export async function openPrivateFile(url, filename) {
-  const res = await api.get(url.replace(/^\/api/, ''), { responseType: 'blob' });
+  let res;
+  try {
+    res = await api.get(url.replace(/^\/api/, ''), { responseType: 'blob' });
+  } catch (error) {
+    // Error bodies arrive as a Blob too: turn the JSON back into an object so the message shows.
+    const body = error.response?.data;
+    if (body instanceof Blob && body.type.includes('json')) {
+      try {
+        error.response.data = JSON.parse(await body.text());
+      } catch {
+        // keep the original error
+      }
+    }
+    throw error;
+  }
   const blobUrl = URL.createObjectURL(res.data);
   const a = document.createElement('a');
   a.href = blobUrl;

@@ -289,6 +289,11 @@ function SymptomsStep({ symptoms, selected, setSelected, error, onEmergency, onB
             <p className="mt-2 text-sm text-slate-700" role="status">
               {found.symptoms.length ? `Added: ${found.symptoms.map((s) => s.label).join(', ')}.` : 'We could not recognise symptoms in that description — please choose from the list.'}
               {found.negated.length > 0 && ` Not added (you said you don't have): ${found.negated.map((s) => s.label.toLowerCase()).join(', ')}.`} Check the list below.
+              {found.negatedRedFlags?.length > 0 && (
+                <span className="mt-1 block font-medium text-slate-900">
+                  Not counted as a danger sign, because you wrote that you do not have it: {found.negatedRedFlags.map((f) => `“${f.matched}”`).join(', ')}. If that is wrong, go back to Danger signs.
+                </span>
+              )}
             </p>
           )}
         </div>

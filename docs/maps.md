@@ -86,3 +86,11 @@ The browser asks for location permission only when "Use my location" is pressed,
 - `server/tests/unit/maps.test.js` uses a fake `fetch`. It covers request building and response parsing for each provider, link and phone cleaning, timeouts, the cache, request spacing, and the name and distance matching.
 - `server/tests/integration/maps.test.js` runs every endpoint with a fake provider. It covers merging, de-duplication and sorting, a provider failure, an unconfigured provider, out-of-area points, validation, caching, and the rounding applied before data reaches the provider.
 - `client/src/components/care/NearbyHospitals.test.jsx` tests the page section with the API replaced by test doubles.
+
+## Map tiles
+
+The map pictures in the browser come from `VITE_MAP_TILE_URL` (set when the web app is built;
+the public `tile.openstreetmap.org` by default, which allows light use only). For real traffic use
+a tile provider or your own tile server, set `VITE_MAP_TILE_ATTRIBUTION` as its terms require, and
+set `MAP_TILE_ORIGIN` on the server to the same origin so the Content Security Policy allows the
+tiles. See [deployment.md](deployment.md#maps).

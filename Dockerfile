@@ -14,6 +14,8 @@ COPY client client
 # Build-time settings for the web app (public values only; never put secrets here).
 ARG VITE_APP_NAME="Sahayog Health"
 ARG VITE_CONTACT_EMAIL="support@example.org"
+ARG VITE_MAP_TILE_URL=""
+ARG VITE_MAP_TILE_ATTRIBUTION=""
 RUN npm run build -w client
 
 # ---- Runtime ----------------------------------------------------------------------------------

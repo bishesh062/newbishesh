@@ -57,7 +57,7 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
   HTML.
 - **Security headers** (helmet): HSTS in production, `nosniff`, frame and referrer policies. When
   the API serves the web app it adds a Content Security Policy: scripts, styles and connections from
-  the site only, images also from the OpenStreetMap tile server, no plugins, no framing by other
+  the site only, images also from the map tile server (`MAP_TILE_ORIGIN`), no plugins, no framing by other
   sites.
 - **CORS** allows only the origins in `CORS_ORIGINS`, with credentials.
 
@@ -120,8 +120,9 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
 - **Legal review.** Storing health information in Nepal is subject to national law, including the
   Individual Privacy Act, 2075 (2018). Consent texts, retention periods, data residency and breach
   procedures have not been reviewed by a lawyer.
-- **Retention and deletion.** There is no account-deletion or data-export flow for patients yet,
-  and no decided retention period for health records.
+- **Retention and deletion.** Patients can download all their data (Account settings → Your data),
+  but there is no self-service account closure, and retention periods are not decided. A proposed
+  policy is in [data-retention.md](data-retention.md).
 - **Two-factor sign-in** is not implemented.
 - **Field-level encryption** is not used; protection at rest depends on the database and disk.
 - **Rate limits are per process** and reset on restart (see [architecture.md](architecture.md#scaling)).

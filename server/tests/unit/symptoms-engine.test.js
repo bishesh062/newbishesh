@@ -23,6 +23,8 @@ describe('symptom engine — medical safety', () => {
     const negated = evaluate({ ...adult, freeText: 'No chest pain, just a runny nose', durationDays: 2 });
     expect(negated.level).toBe('self_care');
     expect(negated.redFlags).toEqual([]);
+    // ...but the ignored danger sign is shown back in the person's own words, so a misreading can be caught.
+    expect(negated.negatedDangerSigns).toEqual([expect.objectContaining({ id: 'chest_pain', matched: 'chest pain' })]);
   });
 
   it('escalates emergency combinations and vulnerable groups', () => {

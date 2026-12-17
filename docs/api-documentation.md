@@ -104,7 +104,7 @@ Responses include the standard `RateLimit` and `RateLimit-Policy` headers.
 |---|---|---|
 | `/health`, `/health/ready`, `/meta` | Liveness, readiness, public settings | Public |
 | `/auth` | Registration, sign-in, refresh, email verification, password reset | Public (mostly) |
-| `/me` | Own account and notification settings (sessions and password change are under `/auth`) | Signed in |
+| `/me` | Own account, notification settings and `GET /me/export` (all of one's own data as a JSON file download, not wrapped in `data`; 5 an hour); sessions and password change are under `/auth` | Signed in |
 | `/doctors` | Public doctor directory and slots; a doctor's own profile and availability | Mixed |
 | `/organizations` | Hospital and pharmacy registration, profile, members; nested `affiliations`, `appointments`, `inventory`, `orders`, `reports` | Members with permissions |
 | `/hospitals`, `/pharmacies`, `/medicines` | Public directory, availability and listed prices (verified sources only) | Public |

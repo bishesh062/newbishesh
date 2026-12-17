@@ -7,12 +7,13 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Laptop, LogOut } from 'lucide-react';
+import { Download, Laptop, LogOut } from 'lucide-react';
 import { Alert, Button, Card, CheckboxField, LoadingBlock, PageHeader, SelectField, TextField } from '../../components/ui/index.js';
 import { PushNotificationsToggle } from '../../components/common/PushNotificationsToggle.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import { api, apiErrorMessage, unwrap } from '../../services/api.js';
+import { openPrivateFile } from '../../services/organizations.js';
 import { applyServerErrors, passwordSchema, phoneSchema, requiredText } from '../../utils/validation.js';
 import { formatRelative } from '../../utils/format.js';
 
@@ -25,6 +26,7 @@ export default function AccountSettingsPage() {
       <PasswordSection />
       <NotificationPreferencesSection />
       <SessionsSection />
+      <DataExportSection />
     </div>
   );
 }
@@ -186,6 +188,24 @@ function SessionsSection() {
           ))}
         </ul>
       )}
+    </Card>
+  );
+}
+
+function DataExportSection() {
+  const download = useMutation({
+    mutationFn: () => openPrivateFile('/api/me/export', `my-health-data-${new Date().toISOString().slice(0, 10)}.json`),
+  });
+  return (
+    <Card title="Your data" description="Download everything this service holds about you as a patient and account holder, as one file (JSON).">
+      <p className="text-sm text-slate-700">
+        It includes your profile, appointments, finalised visit notes, prescriptions, records, consents, expenses, medication reminders, orders and symptom checks. Uploaded documents are listed by name and can be downloaded where they appear in the app. The file contains health information: keep it somewhere safe.
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button variant="secondary" icon={Download} loading={download.isPending} onClick={() => download.mutate()}>Download my data</Button>
+        {download.isSuccess && <span role="status" className="text-sm text-slate-600">Download started.</span>}
+      </div>
+      {download.isError && <Alert tone="error" className="mt-3">{apiErrorMessage(download.error)}</Alert>}
     </Card>
   );
 }

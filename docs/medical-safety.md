@@ -28,7 +28,9 @@ into it, what still needs qualified review, and how the rules are tested.
   seizures, thoughts of self-harm, poisoning, anaphylaxis and pregnancy danger signs), the answer
   is emergency guidance at once, even when age or other details are missing.
 - Free text is matched in English, romanised Nepali and Devanagari, including word stems and
-  negation ("no chest pain" is not a danger sign).
+  negation ("no chest pain" is not a danger sign). A danger sign written as negated is shown back
+  in the person's own words, with a prompt to go back to the danger-sign questions if it was
+  misread.
 - Results are one of four urgency levels (emergency, urgent, see a doctor soon, self-care with
   warning signs); every matching rule counts and the most urgent wins. Each result has
   plain-language next steps and "get help immediately if…" warnings.

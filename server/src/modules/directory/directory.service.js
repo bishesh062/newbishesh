@@ -15,11 +15,12 @@ import { toLatLng } from '../../common/schemas.js';
 import { escapeRegex, paginationMeta } from '../../common/utils/pagination.js';
 import { errors } from '../../common/errors.js';
 import { ORG_TYPES, VERIFICATION_STATUS } from '../../common/permissions.js';
+import { expiryCutoff } from '../../common/validation.js';
 
 const DETAILS_COLLECTION = { hospital: 'hospitaldetails', pharmacy: 'pharmacydetails' };
 
 export function licenseExpired(details, now = new Date()) {
-  return Boolean(details?.licenseExpiresOn && new Date(details.licenseExpiresOn) < now);
+  return Boolean(details?.licenseExpiresOn && new Date(details.licenseExpiresOn) <= expiryCutoff(now));
 }
 
 export function serializeOrganizationPublic(o, { details, distanceMeters } = {}) {

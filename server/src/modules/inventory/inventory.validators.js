@@ -1,11 +1,10 @@
 import { z } from 'zod';
-import { isoDate, moneyToMinor, objectId, paginationQuery, text } from '../../common/validation.js';
+import { isoDate, moneyToMinor, objectId, paginationQuery, text, expiryCutoff } from '../../common/validation.js';
 import { STOCK_UNITS } from './inventory.model.js';
 
 const optionalDate = z.union([z.literal('').transform(() => undefined), isoDate]).optional();
 const nullableDate = z.union([z.null(), z.literal('').transform(() => null), isoDate]).optional();
 const price = z.union([z.null(), moneyToMinor]);
-const startOfTodayUtc = () => new Date(new Date().toISOString().slice(0, 10));
 
 export const orgParams = z.object({ orgId: objectId });
 export const itemParams = z.object({ orgId: objectId, itemId: objectId });
@@ -27,7 +26,7 @@ export const createItemSchema = z
     batchNumber: text(60).optional(),
     expiresOn: optionalDate,
   })
-  .refine((v) => !v.expiresOn || v.expiresOn > startOfTodayUtc(), { path: ['expiresOn'], message: 'This expiry date has already passed. Expired stock cannot be added.' })
+  .refine((v) => !v.expiresOn || v.expiresOn > expiryCutoff(), { path: ['expiresOn'], message: 'This expiry date has already passed. Expired stock cannot be added.' })
   .transform(({ price: p, ...rest }) => ({ ...rest, priceMinor: p ?? undefined }));
 
 export const updateItemSchema = z
@@ -59,7 +58,7 @@ export const adjustStockSchema = z
     if (['restock', 'returned'].includes(v.type) && v.change < 0) ctx.addIssue({ code: 'custom', path: ['change'], message: 'A restock or return adds stock: use a positive quantity.' });
     if (['damaged', 'expired'].includes(v.type) && v.change > 0) ctx.addIssue({ code: 'custom', path: ['change'], message: 'Damaged or expired stock is removed: use a negative quantity.' });
     if (v.type === 'adjustment' && !v.reason) ctx.addIssue({ code: 'custom', path: ['reason'], message: 'Explain why the stock is being adjusted.' });
-    if (v.expiresOn && v.expiresOn <= startOfTodayUtc()) ctx.addIssue({ code: 'custom', path: ['expiresOn'], message: 'This expiry date has already passed.' });
+    if (v.expiresOn && v.expiresOn <= expiryCutoff()) ctx.addIssue({ code: 'custom', path: ['expiresOn'], message: 'This expiry date has already passed.' });
   });
 
 export const movementsQuery = paginationQuery;

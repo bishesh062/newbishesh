@@ -26,6 +26,7 @@ import { referenceCode } from '../../common/utils/crypto.js';
 import { fromMinor } from '../../common/utils/money.js';
 import { env } from '../../config/env.js';
 import { logger } from '../../config/logger.js';
+import { expiryCutoff } from '../../common/validation.js';
 
 export const MAX_OPEN_ORDERS = 10;
 export const REQUEST_TIMEOUT_HOURS = 72;
@@ -346,7 +347,7 @@ export async function quote(org, actorId, id, { lines, unavailable = [], deliver
       throw errors.validation([{ path: `lines.${idx}.prescriptionLine`, message: `Select which prescribed medicine ${inv.medicineName} fulfils.` }]);
     }
     if (inv.priceMinor == null) throw errors.validation([{ path, message: `Set a price for ${inv.medicineName} in your inventory before quoting.` }]);
-    if (inv.expiresOn && new Date(inv.expiresOn) <= now) throw errors.validation([{ path, message: `The stock of ${inv.medicineName} on record has expired.` }]);
+    if (inv.expiresOn && new Date(inv.expiresOn) <= expiryCutoff(now)) throw errors.validation([{ path, message: `The stock of ${inv.medicineName} on record has expired.` }]);
     const key = String(inv._id);
     totals.set(key, (totals.get(key) ?? 0) + l.quantity);
     if (totals.get(key) > inv.quantity) {

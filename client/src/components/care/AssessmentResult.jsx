@@ -69,6 +69,13 @@ export function AssessmentResult({ result, showDoctorLinks = true }) {
         </p>
       )}
 
+      {result.negatedDangerSigns?.length > 0 && (
+        <p className="text-sm text-slate-700">
+          <span className="font-medium">Danger signs you said you do not have: </span>
+          {result.negatedDangerSigns.map((f) => `“${f.matched}”`).join(', ')}. If any of them is happening, get emergency help now.
+        </p>
+      )}
+
       {result.selfCare.length > 0 && (
         <section>
           <h3 className="font-semibold">Looking after yourself</h3>

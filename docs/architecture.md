@@ -110,7 +110,7 @@ running by a crashed worker and records a heartbeat every 30 seconds.
   only shape the interface: every permission is checked again on the server.
 - The emergency page is part of the main bundle and needs neither sign-in nor the network to show
   its first-aid guidance.
-- Leaflet draws maps with OpenStreetMap tiles. All searches go through the API, so no provider key
+- Leaflet draws maps with tiles from `VITE_MAP_TILE_URL` (OpenStreetMap by default). All searches go through the API, so no provider key
   reaches the browser.
 
 ## Configuration

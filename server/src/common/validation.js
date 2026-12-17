@@ -65,6 +65,15 @@ export const isoDate = z
 export const todayInDefaultZone = () => DateTime.now().setZone(env.DEFAULT_TIMEZONE).toISODate();
 
 /**
+ * Expiry dates (medicine batches, pharmacy licences) are calendar dates stored as UTC midnight.
+ * Something "expires on" its date: it is expired once the platform's day (Nepal by default) has
+ * reached that date, so compare `expiresOn <= expiryCutoff(now)`. Comparing with the UTC clock
+ * instead would switch over at 05:45 in Nepal.
+ */
+export const expiryCutoff = (now = new Date()) =>
+  new Date(`${DateTime.fromJSDate(now).setZone(env.DEFAULT_TIMEZONE).toISODate()}T00:00:00Z`);
+
+/**
  * A calendar date that is not after today, where "today" is the platform's day, not UTC's: just
  * after midnight in Nepal it is still the previous day in UTC, and comparing with the UTC clock
  * would refuse today's date for the first 5 hours 45 minutes of every day.

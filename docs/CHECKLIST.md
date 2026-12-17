@@ -11,8 +11,8 @@ Nothing here is production-ready. See "Known gaps" before relying on any part of
 | Check | Command | Result |
 |---|---|---|
 | Lint (server, client, end-to-end tests) | `npm run lint` | clean |
-| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 25 files, 190 tests passed (91.4% of lines) |
-| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 18 files, 57 tests passed (30.8% of lines) |
+| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 26 files, 195 tests passed (91.5% of lines) |
+| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 19 files, 59 tests passed (31.0% of lines) |
 | End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed (Phase 8: run twice in a row, 46 of 46 passed) |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 | Client production build | `npm run build` | succeeds |
@@ -124,7 +124,7 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 
 ### 8. Testing, security and refinement ✅
 - **End-to-end tests** (Playwright, `e2e/`): 23 tests against the production build, with a test-only backend (in-memory MongoDB, the real API and worker, email kept in memory). The browser may not contact anything outside this machine. Flows covered:
-  - patient registration, email confirmation and an expense;
+  - patient registration, email confirmation, an expense and (since the Phase 9 follow-up) downloading their data;
   - doctor, pharmacy and hospital registration, documents, administrator verification, and a public listing only afterwards;
   - booking, confirmation, visit notes, a prescription and the patient's view of both;
   - inventory, medicine search, an order, the quote, confirmation, dispensing (stock goes down) and the expense;
@@ -170,6 +170,14 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - **Demo and seed records showed a "Verified" badge** wherever they were verified, which would have presented demonstration data as checked. Fixed in the doctor, hospital and pharmacy directories and profiles and in nearby hospitals, with a client test that fails without the fix.
 - Disconnecting from the database left a listener behind, which logged a spurious "disconnected" warning after scripts finished.
 
+### Follow-up after Phase 9 ✅
+- **Expiry dates follow Nepal's day.** Medicine batches and pharmacy licences used to expire at UTC midnight (05:45 in Nepal); all checks now share one cut-over at Nepal midnight (stock levels, public availability, quoting, dispensing, form checks, licence status), with a regression test at 23:59 and 00:01 Kathmandu time.
+- **Negated danger signs are shown back.** "No chest pain" is still not counted, but the checker and the result now show it in the person's own words, so a misreading can be caught.
+- **Download my data:** Account settings → Your data downloads everything held about the person as one JSON file: account, profiles, appointments, finalised visit notes, prescriptions, records, consents, expenses, reminders, orders, symptom checks, notifications and sessions. It contains no secrets, drafts, deleted records or other people's data, is limited to 5 an hour and is recorded in the audit log.
+- **Configurable map tiles** (`VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION`, `MAP_TILE_ORIGIN`), with the Content Security Policy following the setting.
+- Download errors now show the server's message instead of "Something went wrong".
+- `docs/data-retention.md`: current behaviour and a proposed retention, closure and recovery policy (needs legal review).
+
 ## Running it locally
 
 1. `npm install`
@@ -191,18 +199,16 @@ Reminders, notification emails and announcements are sent by the background work
 - **Development email is printed, not sent.** The console provider prints emails to the server log ("not delivered"). Real delivery needs SMTP settings.
 - **Browser push needs VAPID keys.** Without them the UI says push is not configured. Push delivery has never been tested live.
 - **Large announcement notifications** send one email per person who allows announcement emails, through the job queue. Check the email provider's sending limits before notifying many users.
-- **Inventory expiry turns over at UTC midnight** (05:45 in Nepal) on the expiry date, not at Nepal midnight. The stock rules and the form check use the same cut-over, so they agree with each other, but it should move to Nepal's day.
 - **No payments are processed.** Amounts in pharmacy reports are what staff recorded at hand-over.
 - **Medical content needs review.** Symptom rules and medicine entries must be checked by qualified reviewers before any real use.
 - **Synthetic accounts in the local dev database.** Smoke tests left accounts on the reserved `example.test` domain, a suspended test pharmacy, an archived test medicine and one budget notice in `server/.data` (git-ignored). The Phase 6 expenses were deleted after the test. Phase 7 left two deactivated test doctors, one test appointment, two revoked test prescriptions, a withdrawn test article, an archived test announcement and the in-app notices they produced; the test medication schedules were deleted.
 - **The nearby-hospital list waits for a slow map service** for up to `MAPS_TIMEOUT_MS` (8 seconds by default) before showing verified hospitals only. The emergency instructions, first-aid steps and numbers on the same page never wait for it.
-- **A danger sign written as negated ("no chest pain") is correctly ignored**, but it is not shown back in the list of symptoms the checker understood as absent.
 - **Client component tests cover 31% of client code.** Most pages are exercised only by the end-to-end tests, in Chromium only.
 - **The Docker image, docker-compose, Caddy and the CI workflow have never run.** They were written without Docker, and the workflow runs only once it is pushed to GitHub. The backup and restore commands in `docs/backup.md` are also untested (no MongoDB tools locally). The production mode itself was tested without Docker.
 - **No hosting, domain or email provider is set up.** Deploying needs a server or platform account, a domain, an SMTP or Resend account and, optionally, VAPID keys and map servers. `docs/deployment.md` lists each step.
 - **One API process only.** Local file storage and rate-limit counters are per machine. More processes need object storage and a shared rate-limit store (`docs/architecture.md#scaling`).
-- **Map tiles come from `tile.openstreetmap.org`,** whose usage policy forbids heavy use. Production traffic needs a tile provider.
+- **Map tiles come from `tile.openstreetmap.org` by default,** whose usage policy forbids heavy use. Production traffic needs a tile provider, set with `VITE_MAP_TILE_URL` and `MAP_TILE_ORIGIN`.
 - **The application connects as the MongoDB root user** in the compose template until an app user is created (`docs/deployment.md`, step 4).
 - **No error-tracking service** (such as Sentry) and no log shipping are integrated; logs go to stdout.
-- **No account deletion or data export for patients**, no decided retention period, and no legal review of privacy, consent or retention (`docs/security.md#open-items`).
+- **No self-service account closure**, no decided retention period (proposal in `docs/data-retention.md`) and no legal review of privacy, consent or retention. Patients can download all their data.
 - **Response bodies are not described in the OpenAPI document**, only parameters, request bodies and access rules.

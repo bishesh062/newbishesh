@@ -87,9 +87,8 @@ stop a doctor's slot from being booked twice and an order from being added to ex
 
 Nothing is deleted automatically except expired tokens and sessions, finished jobs (after 14
 days) and in-app notifications (after a year).
-Patient records, prescriptions, orders and audit entries are kept. A retention policy that meets
-Nepal's legal requirements for health records has not been decided; see
-[security.md](security.md#open-items).
+Patient records, prescriptions, orders and audit entries are kept. A retention policy that meets Nepal's legal requirements for health records has not been decided;
+a proposal is in [data-retention.md](data-retention.md).
 
 ## Backups
 

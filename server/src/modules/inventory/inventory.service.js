@@ -12,6 +12,7 @@ import { escapeRegex, paginate, paginationMeta } from '../../common/utils/pagina
 import { fromMinor } from '../../common/utils/money.js';
 import { toLatLng } from '../../common/schemas.js';
 import { ORG_TYPES, VERIFICATION_STATUS } from '../../common/permissions.js';
+import { expiryCutoff } from '../../common/validation.js';
 
 const DAY_MS = 86_400_000;
 export const EXPIRY_WARNING_DAYS = 60;
@@ -52,7 +53,7 @@ onEvent(EVENTS.MEDICINE_UPDATED, async (medicine) => {
 
 export function stockLevel(item, now = new Date()) {
   if (!item.active) return 'inactive';
-  if (item.expiresOn && new Date(item.expiresOn) <= now) return 'expired';
+  if (item.expiresOn && new Date(item.expiresOn) <= expiryCutoff(now)) return 'expired';
   if (item.quantity <= 0) return 'out_of_stock';
   if (item.quantity <= (item.lowStockThreshold ?? 0)) return 'low';
   return 'in_stock';
@@ -66,7 +67,7 @@ function lastUpdated(i) {
 /** Staff view: exact quantities, batch and expiry. */
 export function serializeItem(i, now = new Date()) {
   const expiresOn = i.expiresOn ?? null;
-  const msToExpiry = expiresOn ? new Date(expiresOn).getTime() - now.getTime() : null;
+  const msToExpiry = expiresOn ? new Date(expiresOn).getTime() - expiryCutoff(now).getTime() : null;
   return {
     id: String(i._id),
     medicineId: String(i.medicine),
@@ -128,14 +129,15 @@ export function serializeAvailability(i, now = new Date()) {
 
 /** Items the public may see: active, in stock, not expired, at a verified pharmacy with a current licence. */
 export function publicAvailabilityFilter(now = new Date()) {
+  const cutoff = expiryCutoff(now);
   return {
     active: true,
     medicineStatus: 'published',
     'pharmacy.verified': true,
     quantity: { $gt: 0 },
     $and: [
-      { $or: [{ expiresOn: null }, { expiresOn: { $gt: now } }] },
-      { $or: [{ 'pharmacy.licenseExpiresOn': null }, { 'pharmacy.licenseExpiresOn': { $gt: now } }] },
+      { $or: [{ expiresOn: null }, { expiresOn: { $gt: cutoff } }] },
+      { $or: [{ 'pharmacy.licenseExpiresOn': null }, { 'pharmacy.licenseExpiresOn': { $gt: cutoff } }] },
     ],
   };
 }
@@ -209,10 +211,10 @@ export async function listForOrganization(orgId, { q, filter = 'active', page = 
       Object.assign(f, { active: true, quantity: { $lte: 0 } });
       break;
     case 'expiring':
-      Object.assign(f, { active: true, expiresOn: { $gt: now, $lte: new Date(now.getTime() + EXPIRY_WARNING_DAYS * DAY_MS) } });
+      Object.assign(f, { active: true, expiresOn: { $gt: expiryCutoff(now), $lte: new Date(expiryCutoff(now).getTime() + EXPIRY_WARNING_DAYS * DAY_MS) } });
       break;
     case 'expired':
-      Object.assign(f, { expiresOn: { $lte: now }, quantity: { $gt: 0 } });
+      Object.assign(f, { expiresOn: { $lte: expiryCutoff(now) }, quantity: { $gt: 0 } });
       break;
     case 'inactive':
       f.active = false;
@@ -227,8 +229,8 @@ export async function listForOrganization(orgId, { q, filter = 'active', page = 
 }
 
 export async function inventorySummary(orgId) {
-  const now = new Date();
-  const soon = new Date(now.getTime() + EXPIRY_WARNING_DAYS * DAY_MS);
+  const cutoff = expiryCutoff();
+  const soon = new Date(cutoff.getTime() + EXPIRY_WARNING_DAYS * DAY_MS);
   const [r] = await InventoryItem.aggregate([
     { $match: { organization: new mongoose.Types.ObjectId(String(orgId)) } },
     {
@@ -239,8 +241,8 @@ export async function inventorySummary(orgId) {
         outOfStock: { $sum: { $cond: [{ $and: ['$active', { $lte: ['$quantity', 0] }] }, 1, 0] } },
         low: { $sum: { $cond: [{ $and: ['$active', { $gt: ['$quantity', 0] }, { $lte: ['$quantity', '$lowStockThreshold'] }] }, 1, 0] } },
         // Expired units still on hand (shown for sale or not): they need to be written off.
-        expired: { $sum: { $cond: [{ $and: [{ $ne: [{ $ifNull: ['$expiresOn', null] }, null] }, { $lte: ['$expiresOn', now] }, { $gt: ['$quantity', 0] }] }, 1, 0] } },
-        expiringSoon: { $sum: { $cond: [{ $and: ['$active', { $gt: ['$expiresOn', now] }, { $lte: ['$expiresOn', soon] }] }, 1, 0] } },
+        expired: { $sum: { $cond: [{ $and: [{ $ne: [{ $ifNull: ['$expiresOn', null] }, null] }, { $lte: ['$expiresOn', cutoff] }, { $gt: ['$quantity', 0] }] }, 1, 0] } },
+        expiringSoon: { $sum: { $cond: [{ $and: ['$active', { $gt: ['$expiresOn', cutoff] }, { $lte: ['$expiresOn', soon] }] }, 1, 0] } },
         unpriced: { $sum: { $cond: [{ $and: ['$active', { $in: [{ $type: '$priceMinor' }, ['missing', 'null']] }] }, 1, 0] } },
       },
     },
@@ -326,7 +328,7 @@ export async function adjustStock(org, actorId, itemId, { type, change, reason, 
   if (type === 'restock') {
     const currentExpiry = item.expiresOn ? new Date(item.expiresOn) : null;
     // A new batch's date must never make expired units on the shelf look sellable again.
-    if (currentExpiry && currentExpiry <= now && item.quantity > 0) {
+    if (currentExpiry && currentExpiry <= expiryCutoff(now) && item.quantity > 0) {
       throw errors.conflict(
         `${item.quantity} ${item.unit}(s) on hand expired on ${currentExpiry.toISOString().slice(0, 10)}. Record them as expired (removed from sale) before adding a new batch.`,
         'EXPIRED_STOCK_ON_HAND',
@@ -334,7 +336,7 @@ export async function adjustStock(org, actorId, itemId, { type, change, reason, 
     }
     if (batchNumber) set.batchNumber = batchNumber;
     // Keep the *earliest* expiry of stock on hand: a later batch does not hide an earlier expiry.
-    if (expiresOn && (item.quantity <= 0 || !currentExpiry || currentExpiry <= now || expiresOn < currentExpiry)) set.expiresOn = expiresOn;
+    if (expiresOn && (item.quantity <= 0 || !currentExpiry || currentExpiry <= expiryCutoff(now) || expiresOn < currentExpiry)) set.expiresOn = expiresOn;
   }
   const filter = { _id: item._id, organization: org._id };
   if (change < 0) filter.quantity = { $gte: -change };
@@ -380,14 +382,14 @@ export async function deductForOrder(orgId, order, actorId) {
   const done = [];
   for (const line of order.lines) {
     const updated = await InventoryItem.findOneAndUpdate(
-      { _id: line.inventoryItem, organization: orgId, quantity: { $gte: line.quantity }, $or: [{ expiresOn: null }, { expiresOn: { $gt: now } }] },
+      { _id: line.inventoryItem, organization: orgId, quantity: { $gte: line.quantity }, $or: [{ expiresOn: null }, { expiresOn: { $gt: expiryCutoff(now) } }] },
       { $inc: { quantity: -line.quantity }, $set: { lastStockUpdateAt: now } },
       { returnDocument: 'after' },
     ).lean();
     if (!updated) {
       for (const d of done) await InventoryItem.updateOne({ _id: d.item }, { $inc: { quantity: d.quantity } });
       const current = await InventoryItem.findById(line.inventoryItem).select('quantity expiresOn').lean();
-      if (current?.expiresOn && current.expiresOn <= now) {
+      if (current?.expiresOn && current.expiresOn <= expiryCutoff(now)) {
         throw errors.conflict(`The stock of ${line.name} on record has expired. Expired medicine must not be dispensed — update the batch first.`, 'STOCK_EXPIRED');
       }
       throw errors.conflict(`Not enough stock of ${line.name} to dispense this order (${current?.quantity ?? 0} left).`, 'INSUFFICIENT_STOCK');

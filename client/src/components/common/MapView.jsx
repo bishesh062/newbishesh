@@ -9,6 +9,7 @@
 import 'leaflet/dist/leaflet.css';
 import { useEffect } from 'react';
 import { MapContainer, TileLayer, CircleMarker, Polyline, Popup, Tooltip, useMap, useMapEvents } from 'react-leaflet';
+import { MAP_TILE_ATTRIBUTION, MAP_TILE_URL } from '../../utils/config.js';
 
 const TONES = { brand: '#0f766e', red: '#dc2626', blue: '#2563eb', slate: '#475569', purple: '#7c3aed' };
 
@@ -38,10 +39,7 @@ export default function MapView({ center, zoom = 13, markers = [], path, fitKey,
   return (
     <div className={className} role="region" aria-label={ariaLabel}>
       <MapContainer center={[fallback.lat, fallback.lng]} zoom={zoom} scrollWheelZoom={false} className="h-full w-full">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <TileLayer attribution={MAP_TILE_ATTRIBUTION} url={MAP_TILE_URL} />
         <Recenter center={center} zoom={zoom} />
         <FitBounds fitKey={fitKey} points={[...markers.map((m) => [m.lat, m.lng]), ...(path ?? [])]} />
         {onMapClick && <ClickHandler onClick={onMapClick} />}

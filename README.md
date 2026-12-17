@@ -89,6 +89,7 @@ docs/     documentation
 | [testing.md](docs/testing.md) | Test suites and what they cover |
 | [deployment.md](docs/deployment.md) | Docker Compose, HTTPS, Atlas, external services, monitoring |
 | [backup.md](docs/backup.md) | Backup, restore and restore drills |
+| [data-retention.md](docs/data-retention.md) | Retention, deletion and recovery (proposal) |
 | [maps.md](docs/maps.md), [notifications.md](docs/notifications.md), [health-content.md](docs/health-content.md) | Maps, email and push, health articles |
 | [CHECKLIST.md](docs/CHECKLIST.md) | Build status by phase and known gaps |
 

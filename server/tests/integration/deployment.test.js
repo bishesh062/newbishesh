@@ -104,6 +104,13 @@ describe('Serving the built web app', () => {
     expect((await request(app).get('/api/unknown')).body.error.code).toBe('NOT_FOUND');
   });
 
+  it('allows map tiles only from the configured origin', async () => {
+    const custom = express().use(serveClient(dist, { tileOrigin: 'https://tiles.example.com' }));
+    const csp = (await request(custom).get('/')).headers['content-security-policy'];
+    expect(csp).toContain("img-src 'self' data: blob: https://tiles.example.com;");
+    expect(csp).not.toContain('openstreetmap');
+  });
+
   it('refuses to start without a build', () => {
     expect(() => serveClient(path.join(dist, 'nope'))).toThrow(/npm run build/);
   });

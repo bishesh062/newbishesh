@@ -101,15 +101,19 @@ function findAll(tokens, phrases) {
 }
 
 /**
- * @returns {{ symptoms: {id,label,matched}[], negated: {id,label,matched}[], redFlags: {id,question,matched}[] }}
+ * negatedRedFlags are danger signs the person wrote they do NOT have ("no chest pain"). They are
+ * not counted, but are shown back with the person's own words so a misreading can be corrected.
+ * @returns {{ symptoms: {id,label,matched}[], negated: {id,label,matched}[], redFlags: {id,question,matched}[], negatedRedFlags: {id,question,matched}[] }}
  */
 export function extractFindings(text) {
   const tokens = tokenize(text).slice(0, 400);
-  const flags = findAll(tokens, RED_FLAG_PHRASES).filter((f) => !f.negated);
+  const allFlags = findAll(tokens, RED_FLAG_PHRASES);
+  const flags = allFlags.filter((f) => !f.negated);
   const symptoms = findAll(tokens, SYMPTOM_PHRASES);
   return {
     symptoms: symptoms.filter((s) => !s.negated).map(({ entry, matched }) => ({ id: entry.id, label: entry.label, matched })),
     negated: symptoms.filter((s) => s.negated).map(({ entry, matched }) => ({ id: entry.id, label: entry.label, matched })),
     redFlags: flags.map(({ entry, matched }) => ({ id: entry.id, question: entry.question, matched })),
+    negatedRedFlags: allFlags.filter((f) => f.negated).map(({ entry, matched }) => ({ id: entry.id, question: entry.question, matched })),
   };
 }
