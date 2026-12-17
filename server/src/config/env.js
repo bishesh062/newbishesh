@@ -1,0 +1,126 @@
+/**
+ * Environment configuration.
+ *
+ * Every setting the server reads from process.env is declared and validated here, in one
+ * place. If a value is missing or malformed the server refuses to start with a clear message,
+ * instead of failing later in a confusing way.
+ *
+ * Real values live in `server/.env` (never committed). `server/.env.example` documents them.
+ */
+import crypto from 'node:crypto';
+import { z } from 'zod';
+
+/** Parses "true"/"false"/"1"/"0" into a boolean with a default. */
+const bool = (defaultValue) =>
+  z
+    .enum(['true', 'false', '1', '0'])
+    .default(defaultValue ? 'true' : 'false')
+    .transform((v) => v === 'true' || v === '1');
+
+const optionalString = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() !== '' ? v.trim() : undefined));
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  LOG_PRETTY: bool(false),
+
+  // Database
+  MONGODB_URI: z.string().default('mongodb://127.0.0.1:27017/healthcare_dev'),
+  MONGODB_AUTO_INDEX: bool(true),
+
+  // Product name shown in emails and generated documents (placeholder; change before launch).
+  APP_NAME: z.string().trim().min(1).max(60).default('Sahayog Health'),
+
+  // Web client / CORS. CLIENT_URL is used to build links in emails.
+  CLIENT_URL: z.url().default('http://localhost:5173'),
+  CORS_ORIGINS: z.string().default('http://localhost:5173'),
+  TRUST_PROXY: z.string().default('false'),
+
+  // Authentication
+  JWT_ACCESS_SECRET: optionalString,
+  JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
+  BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+  COOKIE_SECURE: bool(false),
+  COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
+  RATE_LIMIT_ENABLED: bool(true),
+
+  // Email
+  EMAIL_PROVIDER: z.enum(['console', 'memory', 'smtp', 'resend']).default('console'),
+  EMAIL_FROM: z.string().default('Healthcare Platform <no-reply@example.com>'),
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: bool(false),
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  RESEND_API_KEY: optionalString,
+
+  // SMS (optional; no live provider is wired yet — see docs/setup.md)
+  SMS_PROVIDER: z.enum(['none', 'console']).default('none'),
+
+  // Browser push (Web Push / VAPID). Generate keys with `npm run vapid-keys -w server`.
+  VAPID_PUBLIC_KEY: optionalString,
+  VAPID_PRIVATE_KEY: optionalString,
+  VAPID_SUBJECT: z.string().default('mailto:admin@example.com'),
+
+  // Maps and places
+  MAPS_PROVIDER: z.enum(['osm', 'google', 'none']).default('osm'),
+  GOOGLE_MAPS_SERVER_API_KEY: optionalString,
+  OSM_USER_AGENT: z.string().default('HealthcarePlatform/0.1 (development build)'),
+  OVERPASS_URL: z.url().default('https://overpass-api.de/api/interpreter'),
+  OSRM_URL: z.url().default('https://router.project-osrm.org'),
+  NOMINATIM_URL: z.url().default('https://nominatim.openstreetmap.org'),
+  MAPS_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
+
+  // File storage
+  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  STORAGE_LOCAL_DIR: z.string().default('./storage'),
+  MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(10),
+
+  // Background jobs
+  RUN_JOBS_IN_PROCESS: bool(true),
+  JOB_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(5000),
+
+  // Localisation
+  DEFAULT_TIMEZONE: z.string().default('Asia/Kathmandu'),
+  DEFAULT_CURRENCY: z.string().default('NPR'),
+});
+
+function loadEnv() {
+  const parsed = schema.safeParse(process.env);
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`).join('\n');
+    throw new Error(`Invalid environment configuration:\n${problems}`);
+  }
+  const env = { ...parsed.data };
+
+  env.isProduction = env.NODE_ENV === 'production';
+  env.isTest = env.NODE_ENV === 'test';
+  env.corsOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+
+  if (env.isProduction) {
+    const fatal = [];
+    if (!env.JWT_ACCESS_SECRET || env.JWT_ACCESS_SECRET.length < 32) {
+      fatal.push('JWT_ACCESS_SECRET must be set to a random string of at least 32 characters.');
+    }
+    if (!env.COOKIE_SECURE) fatal.push('COOKIE_SECURE must be true in production (cookies over HTTPS only).');
+    if (!process.env.MONGODB_URI) fatal.push('MONGODB_URI must be set explicitly in production.');
+    if (env.EMAIL_PROVIDER === 'console' || env.EMAIL_PROVIDER === 'memory') {
+      fatal.push('EMAIL_PROVIDER must be a real provider (smtp or resend) in production.');
+    }
+    if (fatal.length) throw new Error(`Unsafe production configuration:\n  - ${fatal.join('\n  - ')}`);
+  } else if (!env.JWT_ACCESS_SECRET) {
+    // Development convenience: a random secret per process. Access tokens are short-lived and the
+    // client silently refreshes them, so a restart only costs one extra refresh request.
+    env.JWT_ACCESS_SECRET = crypto.randomBytes(48).toString('hex');
+    env.jwtSecretIsEphemeral = true;
+  }
+
+  return Object.freeze(env);
+}
+
+export const env = loadEnv();

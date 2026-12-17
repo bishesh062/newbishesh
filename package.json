@@ -1,0 +1,33 @@
+{
+  "name": "healthcare-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Digital Healthcare Assistance and Patient Management Platform (MERN) \u2014 initially for Nepal",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
+    "db:dev": "npm run db:dev -w server",
+    "seed": "npm run seed -w server",
+    "create-admin": "npm run create-admin -w server",
+    "test": "npm run test -w server && npm run test -w client",
+    "test:e2e": "npm run build -w client && playwright test",
+    "build": "npm run build -w client",
+    "start": "npm run start -w server",
+    "lint": "eslint ."
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.0",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0"
+  }
+}
