@@ -103,7 +103,7 @@ current numbers). Before any real use:
   no health articles are included; no emergency numbers are built in.
 - Email, push and map providers have not been tested live; the public OpenStreetMap servers are
   for development only.
-- The Docker and Compose setup has not been run yet ([deployment.md](docs/deployment.md)).
+- The Docker image builds in CI, but the Compose and HTTPS setup has not been run on a server ([deployment.md](docs/deployment.md)).
 - No legal review (privacy law, consent, retention) and no independent security test.
 - No payments; no SMS; no two-factor sign-in.
 

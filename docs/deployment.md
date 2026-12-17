@@ -2,9 +2,9 @@
 
 How to run the platform on a server with HTTPS, and how to set up each outside service.
 
-> **Status: unverified.** The Dockerfile, `docker-compose.yml` and Caddy configuration were written
-> on a machine without Docker and have not been run. CI builds the image and checks that it refuses
-> an unsafe configuration, once the workflow is pushed to GitHub. The production mode itself was tested
+> **Status: partly verified.** The Docker image builds in CI (GitHub Actions, first passed on
+> 17 Dec 2026) and refuses to start with an unsafe configuration. `docker-compose.yml`, Caddy, HTTPS
+> and the steps below have **not** been run on a real server yet. The production mode itself was tested
 > without Docker: built web app served by the API, separate worker, secure cookies, security
 > headers, readiness check. The Dockerfile's install and build commands were also replayed outside
 > Docker and work. Expect to fix small problems on the first real deployment, and do not

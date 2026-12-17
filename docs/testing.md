@@ -131,8 +131,8 @@ This was done by hand; there is no automated mutation testing.
 
 `.github/workflows/ci.yml` runs on every push and pull request: lint, server and client tests,
 build and `npm audit --audit-level=high`; the Playwright tests (report uploaded on failure); and a
-Docker image build that checks the image refuses an unsafe production configuration. It has not
-run yet: it starts working once it is pushed to GitHub.
+Docker image build that checks the image refuses an unsafe production configuration. First run on
+17 Dec 2026 (commit `2ade62b`): all three jobs passed.
 
 ## What the tests do not cover
 
