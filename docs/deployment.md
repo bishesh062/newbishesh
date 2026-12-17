@@ -6,7 +6,8 @@ How to run the platform on a server with HTTPS, and how to set up each outside s
 > on a machine without Docker and have not been run. CI builds the image and checks that it refuses
 > an unsafe configuration, once the workflow is pushed to GitHub. The production mode itself was tested
 > without Docker: built web app served by the API, separate worker, secure cookies, security
-> headers, readiness check. Expect to fix small problems on the first real deployment, and do not
+> headers, readiness check. The Dockerfile's install and build commands were also replayed outside
+> Docker and work. Expect to fix small problems on the first real deployment, and do not
 > store real patient data until [security.md](security.md#production-checklist) is complete.
 
 ## What runs in production

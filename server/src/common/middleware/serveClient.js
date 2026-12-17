@@ -35,6 +35,8 @@ export function serveClient(dir, { tileOrigin = TILE_ORIGIN } = {}) {
   router.use(
     '/assets',
     express.static(path.join(distDir, 'assets'), { immutable: true, maxAge: '365d', index: false, fallthrough: false }),
+    // A missing asset (an old build's file name) is an ordinary 404, not a server error.
+    (err, req, res, next) => (err.status === 404 || err.statusCode === 404 ? res.status(404).end() : next(err)),
   );
   router.use(express.static(distDir, { index: false, maxAge: 0, setHeaders: (res) => res.setHeader('Cache-Control', 'no-cache') }));
   router.get(/.*/, (req, res, next) => {

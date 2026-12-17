@@ -20,6 +20,7 @@ Nothing here is production-ready. See "Known gaps" before relying on any part of
 | Live API smoke test of expenses and maps (Phase 6) | script, not in the repo | 27 of 27 checks passed; live Overpass not reached (see below) |
 | Production mode without Docker (Phase 9): API serving the built web app, separate worker, `NODE_ENV=production`, indexes built by script | script, not in the repo | Health and readiness 200 with the worker running; API docs off; pages, deep links and assets served with CSP, HSTS, `nosniff` and correct caching; sign-in with `Secure` cookies survives a reload; demo records show "Demo data" and no "Verified" badge or phone links |
 | Seed and index scripts (Phase 9, temporary in-memory MongoDB) | `npm run seed`, `npm run db:indexes -w server` | Seed added 6 labelled accounts; a second run refused; production and remote databases refused; all declared indexes present |
+| Docker build steps replayed without Docker (follow-up) | the Dockerfile's `npm ci` and build commands in a scratch folder | Client stage builds; server stage installs production dependencies only (no test or build tools); the index script and API (production mode, separate worker) start from that install; health and readiness 200, deep links served, http site address refused. Found and fixed: a missing `/assets/...` file returned 500 instead of 404. |
 | Docker image, docker-compose, CI workflow | — | **Not run**: no Docker on the development machine, and the workflow has not been pushed to GitHub yet. YAML syntax checked only. |
 | Live API smoke test of Phase 7 (API and its in-process worker, synthetic accounts) | script, not in the repo | Medication reminders 31/31, announcements 7/7, system status 8/8. Health information failed on a real time-zone bug, then passed 11/11 after the fix. Audit entries for 9 admin actions present. |
 
@@ -176,6 +177,7 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - **Download my data:** Account settings → Your data downloads everything held about the person as one JSON file: account, profiles, appointments, finalised visit notes, prescriptions, records, consents, expenses, reminders, orders, symptom checks, notifications and sessions. It contains no secrets, drafts, deleted records or other people's data, is limited to 5 an hour and is recorded in the audit log.
 - **Configurable map tiles** (`VITE_MAP_TILE_URL`, `VITE_MAP_TILE_ATTRIBUTION`, `MAP_TILE_ORIGIN`), with the Content Security Policy following the setting.
 - Download errors now show the server's message instead of "Something went wrong".
+- **A missing `/assets/...` file returned 500** (and logged an "Unhandled error") when the API served the web app, for example after a release replaced the file names. It is now a plain 404; the test now uses the app's real error handler, which is how the earlier test missed it.
 - `docs/data-retention.md`: current behaviour and a proposed retention, closure and recovery policy (needs legal review).
 
 ## Running it locally

@@ -12,6 +12,7 @@ import { anon, getApp, login, resetDatabase } from '../helpers.js';
 import { buildApiRouter } from '../../src/routes.js';
 import { buildOpenApiDocument, listRoutes } from '../../src/common/openapi.js';
 import { serveClient } from '../../src/common/middleware/serveClient.js';
+import { errorHandler } from '../../src/common/middleware/errorHandler.js';
 import { WorkerHeartbeat } from '../../src/modules/jobs/workerHeartbeat.model.js';
 import { DEMO_EMAIL_DOMAIN, isLocalMongoUri, removeDemoData, seedDemoData } from '../../src/seed/demoData.js';
 import { User } from '../../src/modules/users/user.model.js';
@@ -89,6 +90,7 @@ describe('Serving the built web app', () => {
   app.use('/api', (req, res) => res.status(404).json({ error: { code: 'NOT_FOUND' } }));
   app.use(serveClient(dist));
   app.use((req, res) => res.status(404).end());
+  app.use(errorHandler); // the app's own error handler, as in app.js
 
   it('serves pages, caches hashed assets for a year and never caches index.html', async () => {
     const page = await request(app).get('/patient/appointments');
