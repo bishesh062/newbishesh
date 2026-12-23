@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { email, password, phone, isoDate, requiredText, text } from '../../common/validation.js';
-import { SPECIALIZATIONS } from '../practitioners/specializations.js';
+import { activeSpecialization } from '../specializations/specialization.schema.js';
 
 const acceptTerms = z.literal(true, { error: 'You must accept the terms and privacy policy' });
 
@@ -22,7 +22,7 @@ export const registerDoctorSchema = z.object({
   ...baseAccount,
   licenseNumber: requiredText(60, 'Medical registration number'),
   licenseCouncil: text(120).optional(),
-  specialization: z.enum(SPECIALIZATIONS, { error: 'Choose a specialization from the list' }),
+  specialization: activeSpecialization(),
   experienceYears: z.number().int().min(0).max(70).optional(),
 });
 

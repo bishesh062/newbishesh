@@ -104,6 +104,10 @@ const AdminSystemPage = lazy(() => import('../pages/admin/AdminSystemPage.jsx'))
 const adminContentPages = () => import('../pages/admin/AdminContentPages.jsx');
 const AdminContentListPage = named(adminContentPages, 'AdminContentListPage');
 const AdminContentEditorPage = named(adminContentPages, 'AdminContentEditorPage');
+const AdminSpecializationsPage = lazy(() => import('../pages/admin/AdminSpecializationsPage.jsx'));
+const adminSitePages = () => import('../pages/admin/AdminSitePages.jsx');
+const AdminSitePagesPage = named(adminSitePages, 'AdminSitePagesPage');
+const AdminSitePageEditor = named(adminSitePages, 'AdminSitePageEditor');
 
 export function AppRoutes() {
   return (
@@ -220,6 +224,9 @@ export function AppRoutes() {
               <Route path="medicines" element={<AdminMedicinesPage />} />
               <Route path="content" element={<AdminContentListPage />} />
               <Route path="content/:id" element={<AdminContentEditorPage />} />
+              <Route path="site" element={<AdminSitePagesPage />} />
+              <Route path="site/:slug" element={<AdminSitePageEditor />} />
+              <Route path="specializations" element={<AdminSpecializationsPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
           </Route>

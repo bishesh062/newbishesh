@@ -23,7 +23,10 @@ In an emergency, call your local emergency number or go to the nearest hospital.
 - **Health expenses** in NPR with budgets, charts and CSV/PDF export.
 - **Health information** articles with sources and clinician review (none included yet).
 - **Administration:** verification of doctors and organisations, medicines, emergency numbers,
-  content, announcements, audit log, system status.
+  content, announcements, site pages (About, Privacy, Terms and others, with versions and a
+  legal-review record), contact address, medical specialisations, audit log, system status.
+- **Storage:** all data, including uploaded documents (GridFS) and rate-limit counters, is kept
+  in MongoDB.
 
 ## Quick start
 

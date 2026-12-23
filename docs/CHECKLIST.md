@@ -6,14 +6,14 @@ Legend: ✅ built and covered by automated tests · 🟡 built, only partly veri
 
 Nothing here is production-ready. See "Known gaps" before relying on any part of it.
 
-## Last verification — 17 Dec 2026 (Phase 9)
+## Last verification — 23 Dec 2026 (data moved into MongoDB)
 
 | Check | Command | Result |
 |---|---|---|
 | Lint (server, client, end-to-end tests) | `npm run lint` | clean |
-| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 26 files, 195 tests passed (91.5% of lines) |
-| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 19 files, 59 tests passed (31.0% of lines) |
-| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed (Phase 8: run twice in a row, 46 of 46 passed) |
+| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 30 files, 213 tests passed (91.6% of lines) |
+| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 22 files, 66 tests passed (32.4% of all client source lines) |
+| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed (About and Privacy now load from the API) |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 | Client production build | `npm run build` | succeeds |
 | Live API smoke test of the pharmacy flow (Phase 5; synthetic accounts, local dev database) | script, not in the repo | 34 of 34 checks passed |
@@ -172,6 +172,14 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - **Demo and seed records showed a "Verified" badge** wherever they were verified, which would have presented demonstration data as checked. Fixed in the doctor, hospital and pharmacy directories and profiles and in nearby hospitals, with a client test that fails without the fix.
 - Disconnecting from the database left a listener behind, which logged a spurious "disconnected" warning after scripts finished.
 
+### Data moved into MongoDB ✅ (23 Dec 2026)
+
+- **Uploaded files** are stored in GridFS by default (`STORAGE_DRIVER=gridfs`); files saved on disk earlier stay readable, and `npm run storage:migrate -w server` moves them after checking each SHA-256. The compose file no longer needs a storage volume.
+- **Rate-limit counters** are kept in MongoDB (`RATE_LIMIT_STORE=mongo`), shared between processes, with addresses stored as hashes. If the store fails, requests are allowed and a warning is logged.
+- **Site pages** (About, How it works, Contact, Privacy, Terms) and the contact address are edited in Admin → Site pages: drafts with a live preview, publishing with a version check, every published version kept, and a legal-review record that covers only the version it reviewed. The texts were moved from the code unchanged; Privacy and Terms say they are not reviewed by a lawyer. `VITE_CONTACT_EMAIL` is gone.
+- **Medical specialisations** are managed in Admin → Specialisations: add, retire (doctors keep theirs), offer again, reorder. Registration and profile changes accept only active ones; the last active one cannot be retired.
+- **Kept in code on purpose:** the symptom rules (clinical content, changed only through reviewed code) and the emergency red-flag list bundled in the web app (it must work offline).
+
 ### Follow-up after Phase 9 ✅
 - **Expiry dates follow Nepal's day.** Medicine batches and pharmacy licences used to expire at UTC midnight (05:45 in Nepal); all checks now share one cut-over at Nepal midnight (stock levels, public availability, quoting, dispensing, form checks, licence status), with a regression test at 23:59 and 00:01 Kathmandu time.
 - **Negated danger signs are shown back.** "No chest pain" is still not counted, but the checker and the result now show it in the person's own words, so a misreading can be caught.
@@ -206,10 +214,11 @@ Reminders, notification emails and announcements are sent by the background work
 - **Medical content needs review.** Symptom rules and medicine entries must be checked by qualified reviewers before any real use.
 - **Synthetic accounts in the local dev database.** Smoke tests left accounts on the reserved `example.test` domain, a suspended test pharmacy, an archived test medicine and one budget notice in `server/.data` (git-ignored). The Phase 6 expenses were deleted after the test. Phase 7 left two deactivated test doctors, one test appointment, two revoked test prescriptions, a withdrawn test article, an archived test announcement and the in-app notices they produced; the test medication schedules were deleted.
 - **The nearby-hospital list waits for a slow map service** for up to `MAPS_TIMEOUT_MS` (8 seconds by default) before showing verified hospitals only. The emergency instructions, first-aid steps and numbers on the same page never wait for it.
-- **Client component tests cover 31% of client code.** Most pages are exercised only by the end-to-end tests, in Chromium only.
+- **Client component tests cover 32% of client code.** Most pages are exercised only by the end-to-end tests, in Chromium only.
 - **docker-compose, Caddy and HTTPS have never run on a real server.** The Docker image builds and passes its check in CI, but nothing has been deployed. The backup and restore commands in `docs/backup.md` are also untested (no MongoDB tools locally). The production mode itself was tested without Docker.
 - **No hosting, domain or email provider is set up.** Deploying needs a server or platform account, a domain, an SMTP or Resend account and, optionally, VAPID keys and map servers. `docs/deployment.md` lists each step.
-- **One API process only.** Local file storage and rate-limit counters are per machine. More processes need object storage and a shared rate-limit store (`docs/architecture.md#scaling`).
+- **Several API processes are untested.** Uploaded files (GridFS) and rate-limit counters are now shared in MongoDB, but running more than one API process has only been exercised by integration tests (`docs/architecture.md#scaling`).
+- **Site page texts are not legally reviewed.** Privacy and Terms show "Draft: not reviewed by a lawyer" until an admin records a review for the published version. The texts are moved from the code unchanged.
 - **Map tiles come from `tile.openstreetmap.org` by default,** whose usage policy forbids heavy use. Production traffic needs a tile provider, set with `VITE_MAP_TILE_URL` and `MAP_TILE_ORIGIN`.
 - **The application connects as the MongoDB root user** in the compose template until an app user is created (`docs/deployment.md`, step 4).
 - **No error-tracking service** (such as Sentry) and no log shipping are integrated; logs go to stdout.

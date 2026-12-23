@@ -13,7 +13,7 @@
 | Sign-in sessions | Deleted automatically when they expire (TTL index). |
 | Finished background jobs | Deleted 14 days after completion. |
 | In-app notifications | Deleted after one year. |
-| Medical records and uploaded files | Soft delete: hidden from everyone (`deletedAt`), file kept in storage. |
+| Medical records and uploaded files | Soft delete: the record is hidden from everyone (`deletedAt`) and kept; the uploaded file's bytes are deleted from storage at once and cannot be restored from the live system (only from a backup). |
 | Prescriptions | Never deleted. Amendments create a new version; revocation is recorded. |
 | Visit notes | Never deleted. Amendments keep the time and reason. |
 | Appointments, pharmacy orders, stock movements | Never deleted; cancellations are recorded. |
@@ -67,7 +67,8 @@ Download my data** (`GET /api/me/export`). Each download is recorded in the audi
 
 ### Recovery
 
-- Soft-deleted records and files can be restored by an operator during the grace period.
+- Soft-deleted records can be restored by an operator during the grace period; an uploaded
+  file's contents cannot (they are deleted at once), except from a backup.
 - After the grace period, only backups can bring data back, until they too expire.
 - Restoring a backup can bring back data deleted since: after a restore, re-apply any deletions
   recorded after the backup date (keep a list of closure and deletion requests for this reason).

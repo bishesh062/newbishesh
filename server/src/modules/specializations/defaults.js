@@ -1,5 +1,9 @@
-/** Medical specialisations offered in search filters and doctor registration. */
-export const SPECIALIZATIONS = Object.freeze([
+/**
+ * First list of medical specialisations, stored in MongoDB the first time it is needed. After that
+ * administrators manage the list in the app (Admin → Specialisations); editing this file does not
+ * change a database that already has the list.
+ */
+export const DEFAULT_SPECIALIZATIONS = Object.freeze([
   'General Practice',
   'Family Medicine',
   'Internal Medicine',

@@ -16,12 +16,13 @@ export function formatZodIssues(issues, prefix) {
 }
 
 export function validate(schemas) {
-  const middleware = (req, res, next) => {
+  // Async, so a schema may check a value against the database (e.g. an active specialisation).
+  const middleware = async (req, res, next) => {
     const issues = [];
     for (const key of ['params', 'query', 'body']) {
       const schema = schemas[key];
       if (!schema) continue;
-      const result = schema.safeParse(req[key] ?? {});
+      const result = await schema.safeParseAsync(req[key] ?? {});
       if (!result.success) {
         issues.push(...formatZodIssues(result.error.issues, key === 'body' ? undefined : key));
         continue;

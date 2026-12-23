@@ -11,6 +11,8 @@ import { reviewSchema } from '../symptoms/symptoms.validators.js';
 import { emergencyAdminRouter } from '../emergency/emergency.routes.js';
 import { medicinesAdminRouter } from '../medicines/medicines.routes.js';
 import { contentAdminRouter } from '../content/content.routes.js';
+import { siteAdminRouter } from '../site/site.routes.js';
+import { specializationsAdminRouter } from '../specializations/specializations.routes.js';
 import { announcementsAdminRouter } from '../announcements/announcements.routes.js';
 import * as system from './system.service.js';
 
@@ -139,4 +141,6 @@ adminRouter.post('/system/jobs/:id/retry', validate({ params: z.object({ id: obj
 adminRouter.use('/emergency-contacts', emergencyAdminRouter);
 adminRouter.use('/medicines', medicinesAdminRouter);
 adminRouter.use('/content', contentAdminRouter);
+adminRouter.use('/site', siteAdminRouter);
+adminRouter.use('/specializations', specializationsAdminRouter);
 adminRouter.use('/announcements', announcementsAdminRouter);

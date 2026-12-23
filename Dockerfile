@@ -13,7 +13,6 @@ RUN npm ci --workspace client --include-workspace-root=false --ignore-scripts
 COPY client client
 # Build-time settings for the web app (public values only; never put secrets here).
 ARG VITE_APP_NAME="Sahayog Health"
-ARG VITE_CONTACT_EMAIL="support@example.org"
 ARG VITE_MAP_TILE_URL=""
 ARG VITE_MAP_TILE_ATTRIBUTION=""
 RUN npm run build -w client
@@ -29,7 +28,8 @@ RUN npm ci --workspace server --include-workspace-root=false --omit=dev --ignore
 COPY server/src server/src
 COPY server/scripts server/scripts
 COPY --from=client-build /app/client/dist client/dist
-# Uploaded documents live on a volume mounted at /data/storage (private; served only through the API).
+# Uploaded documents are stored in MongoDB by default (STORAGE_DRIVER=gridfs). With
+# STORAGE_DRIVER=local they go to /data/storage instead: mount a private volume there.
 RUN mkdir -p /data/storage && chown -R node:node /data
 ENV PORT=4000 CLIENT_DIST_DIR=/app/client/dist STORAGE_LOCAL_DIR=/data/storage
 USER node

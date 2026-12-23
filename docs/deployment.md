@@ -16,16 +16,19 @@ How to run the platform on a server with HTTPS, and how to set up each outside s
 |---|---|---|
 | API | `node src/server.js` from the Docker image | Serves `/api` **and** the built web app from the same origin. |
 | Worker | `node src/worker.js`, same image | Sends email and push, runs reminders and announcements. Without it nothing is sent. |
-| MongoDB 8 | `mongo` container, or MongoDB Atlas | Not reachable from the internet. |
-| File storage | Docker volume at `/data/storage` | Private uploaded documents. Back it up with the database. |
+| MongoDB 8 | `mongo` container, or MongoDB Atlas | Not reachable from the internet. Also holds uploaded documents (GridFS) and rate-limit counters. |
 | Reverse proxy | Caddy | HTTPS certificates from Let's Encrypt, compression. |
 
 The web app always calls `/api` on its own origin, so pages and API must share one origin. The
 simplest way is the one used here: the API serves the web app (`CLIENT_DIST_DIR`). If you host the
 static files elsewhere (a CDN or static host), that host must forward `/api/*` to the API.
 
-Run **one** API container: rate limits and the local file storage are per machine. See
-[architecture.md](architecture.md#scaling) before adding more.
+Start with **one** API container. Uploaded files and rate-limit counters are kept in MongoDB, so
+more containers share them, but running several has not been tested; see
+[architecture.md](architecture.md#scaling). If you are upgrading an installation that stored files
+on disk (`STORAGE_DRIVER=local`), keep that volume mounted, run
+`docker compose run --rm api node scripts/storage-migrate.js --dry-run`, then without `--dry-run`,
+and only then remove the volume.
 
 ## Option A: one server with Docker Compose (recommended start)
 
@@ -59,8 +62,10 @@ Fill in every value marked `CHANGE` in `deploy/production.env` (git-ignored):
 
 The server checks everything at start-up and refuses unsafe production values.
 
-The web app's name and contact address are fixed when the image is built:
-`docker compose build --build-arg VITE_APP_NAME="…" --build-arg VITE_CONTACT_EMAIL="…"`.
+The web app's name is fixed when the image is built:
+`docker compose build --build-arg VITE_APP_NAME="…"`. The contact address and the text of the
+About, How it works, Contact, Privacy and Terms pages are stored in MongoDB and edited after
+deployment in **Admin → Site pages**.
 
 ### 3. First start
 
@@ -144,9 +149,8 @@ Not tested. In general:
   health check path `/api/health`.
 - One **background worker** from the same image with the command `node src/worker.js` and
   `RUN_JOBS_IN_PROCESS=false` on both.
-- A **persistent disk** mounted at `/data/storage` on the web service. Without one, uploaded
-  documents disappear on every deploy; services without persistent disks need an object-storage
-  driver first ([architecture.md](architecture.md#scaling)).
+- No persistent disk is needed: uploaded documents are stored in MongoDB (GridFS). Do not set
+  `STORAGE_DRIVER=local` on a platform without one, or uploads disappear on every deploy.
 - MongoDB Atlas for the database.
 - Run `node scripts/db-indexes.js` as a release or pre-deploy command.
 

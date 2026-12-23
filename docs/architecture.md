@@ -12,9 +12,9 @@ Reverse proxy (Caddy in docker-compose: TLS, compression)
    ▼
 API process (Express 5)  ── serves /api and, optionally, the built web app
    │                        │
-   │ Mongoose               │ private file storage (local volume; S3-style driver possible)
-   ▼                        │
-MongoDB  ◄──────────────────┘
+   │ Mongoose
+   ▼
+MongoDB  (data, uploaded files in GridFS, shared rate-limit counters)
    ▲
    │  job queue (jobs collection), heartbeats
 Worker process (same code base, src/worker.js): email, push, reminders, announcements
@@ -123,15 +123,23 @@ address. Templates: `server/.env.example` (development), `deploy/production.env.
 
 ## Scaling
 
-The design starts with one API process and one worker. Before running more than one API process:
+The design starts with one API process and one worker. State that several API processes must
+share is kept in MongoDB, so no process holds anything the others need:
 
-- **File storage** – the `local` driver writes to a disk volume that only one machine can see.
-  Several API processes need shared storage: implement the four-function driver in
-  `server/src/modules/files/storage.js` for S3-compatible object storage (S3, R2, MinIO).
-- **Rate limits** – the limiters keep counts in memory, per process. Use a shared store (for
-  example Redis through `rate-limit-redis`) so limits hold across processes.
-- **Map caches** – also in memory per process; this costs extra upstream requests but stays
+- **File storage** – uploads are stored in MongoDB GridFS (bucket `uploads`, the default
+  `STORAGE_DRIVER=gridfs`), so every API process sees the same files and a database backup
+  includes them. The `local` driver (a disk directory) remains for development; files saved with
+  it stay readable after switching, and `npm run storage:migrate -w server` copies them into
+  GridFS, checking each file's SHA-256 first. GridFS suits documents of a few megabytes; for very
+  large volumes an S3-compatible driver can be added in `server/src/modules/files/storage.js`.
+- **Rate limits** – counters live in the `ratelimitcounters` collection (`RATE_LIMIT_STORE=mongo`,
+  the default). Client addresses are stored only as SHA-256 hashes, an expiry index removes old
+  windows, and if MongoDB cannot be reached requests are let through and a warning is logged
+  rather than refusing everyone.
+- **Map caches** – in memory per process; this costs extra upstream requests but stays
   correct.
+- Running several API processes has **not** been tested beyond the shared-counter and GridFS
+  integration tests.
 - **Workers** – several workers are safe: jobs are claimed atomically.
 - **Database** – use a MongoDB replica set (MongoDB Atlas, or three self-hosted members) for
   failover and backups without downtime. Indexes are declared in the models and built at deploy

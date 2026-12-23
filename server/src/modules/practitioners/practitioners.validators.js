@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { objectId, optionalPhone, paginationQuery, requiredText, text, timeOfDay, geoPointInput, moneyToMinor, isoDate } from '../../common/validation.js';
 import { PROVINCE_NAMES, isDistrictInProvince } from '../../common/nepal.js';
-import { SPECIALIZATIONS } from './specializations.js';
+import { activeSpecialization } from '../specializations/specialization.schema.js';
 
 const qualification = z.object({
   degree: requiredText(120, 'Degree'),
@@ -36,7 +36,7 @@ export const updatePractitionerSchema = z
     title: z.enum(['Dr.', 'Prof. Dr.', 'Assoc. Prof. Dr.', 'Asst. Prof. Dr.']),
     licenseNumber: requiredText(60, 'Registration number'),
     licenseCouncil: text(120).optional(),
-    specialization: z.enum(SPECIALIZATIONS),
+    specialization: activeSpecialization(),
     qualifications: z.array(qualification).max(15),
     experienceYears: z.number().int().min(0).max(70),
     bio: text(2000).optional(),
@@ -52,7 +52,7 @@ export const updatePractitionerSchema = z
 export const createPractitionerProfileSchema = z.object({
   licenseNumber: requiredText(60, 'Registration number'),
   licenseCouncil: text(120).optional(),
-  specialization: z.enum(SPECIALIZATIONS),
+  specialization: activeSpecialization(),
   experienceYears: z.number().int().min(0).max(70).optional(),
 });
 
@@ -92,7 +92,7 @@ export const availabilitySchema = z
 
 export const searchDoctorsQuery = paginationQuery.extend({
   q: z.string().trim().max(80).optional(),
-  specialization: z.enum(SPECIALIZATIONS).optional(),
+  specialization: z.string().trim().max(80).optional(),
   district: z.string().trim().max(80).optional(),
   hospitalId: objectId.optional(),
   mode: z.enum(['in_person', 'online']).optional(),

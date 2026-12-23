@@ -1,116 +1,95 @@
-import { Alert, Button } from '../../components/ui/index.js';
+/**
+ * Site information pages. Their text is stored in MongoDB and edited by administrators
+ * (Admin → Site pages); these components only show the published version. The emergency notice
+ * on the contact page stays in code: it must never depend on editable content.
+ */
+import { useQuery } from '@tanstack/react-query';
+import { Alert, Button, ErrorState, LoadingBlock } from '../../components/ui/index.js';
+import { PageBlocks } from '../../components/content/PageBlocks.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
-import { APP_NAME } from '../../utils/config.js';
+import { siteApi, SITE_PAGE_LABELS } from '../../services/site.js';
+import { formatDate } from '../../utils/format.js';
 
-function StaticPage({ title, intro, children }) {
-  useDocumentTitle(title);
+function SitePage({ slug, before, after }) {
+  const query = useQuery({ queryKey: ['site-page', slug], queryFn: () => siteApi.page(slug), staleTime: 60_000 });
+  const page = query.data;
+  useDocumentTitle(page?.title ?? SITE_PAGE_LABELS[slug]);
   return (
     <article className="container-page max-w-3xl py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      {intro && <p className="mt-3 text-lg text-slate-600">{intro}</p>}
-      <div className="prose-simple mt-8">{children}</div>
+      {query.isPending && <LoadingBlock label="Loading page…" />}
+      {query.isError && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
+      {page && (
+        <>
+          <h1 className="text-3xl font-semibold tracking-tight">{page.title}</h1>
+          {page.intro && <p className="mt-3 text-lg text-slate-600">{page.intro}</p>}
+          {page.legalReview.required && !page.legalReview.reviewed && (
+            <Alert tone="warning" title="Draft" className="mt-6">
+              This text has not been reviewed by a lawyer. It must be checked against Nepal’s Individual Privacy Act, 2075 (2018) and related rules before real use.
+            </Alert>
+          )}
+          {before}
+          <div className="prose-simple mt-8">
+            <PageBlocks blocks={page.blocks} />
+          </div>
+          {after}
+          <p className="mt-10 text-xs text-slate-500">
+            Version {page.version}, published {formatDate(page.publishedAt)}
+            {page.legalReview.reviewed && ` · legal review recorded ${formatDate(page.legalReview.reviewedOn)}`}
+          </p>
+        </>
+      )}
     </article>
   );
 }
 
 export function AboutPage() {
-  return (
-    <StaticPage title="About" intro={`${APP_NAME} connects patients, doctors, hospitals and pharmacies in Nepal through one secure platform.`}>
-      <h2>What the platform does</h2>
-      <ul>
-        <li>Preliminary symptom guidance that helps people decide how urgently to seek care.</li>
-        <li>Verified doctor profiles, appointment booking and digital prescriptions issued only by verified doctors.</li>
-        <li>Hospital and pharmacy discovery, reported medicine prices and prescription orders.</li>
-        <li>Personal health records, medication reminders and healthcare expense tracking.</li>
-      </ul>
-      <h2>What it does not do</h2>
-      <p>It does not diagnose illness, does not prescribe medicine automatically and does not report live hospital bed or staff availability. Information marked as “Demo data” is synthetic and exists only for demonstration.</p>
-      <h2>Project status</h2>
-      <p>This is an academic and portfolio project. Before real-world use it requires clinical validation of the symptom rules, professional verification processes, a security assessment and legal review.</p>
-    </StaticPage>
-  );
+  return <SitePage slug="about" />;
 }
 
 export function HowItWorksPage() {
+  return <SitePage slug="how-it-works" after={<Button to="/register" className="mt-4">Create an account</Button>} />;
+}
+
+function ContactDetails() {
+  const settings = useQuery({ queryKey: ['site-settings'], queryFn: siteApi.settings, staleTime: 60_000 });
+  if (settings.isPending) return <LoadingBlock label="Loading contact details…" />;
+  if (settings.isError) return <ErrorState error={settings.error} onRetry={() => settings.refetch()} title="Could not load the contact details" />;
+  const { contactEmail, contactNote } = settings.data;
   return (
-    <StaticPage title="How it works">
-      <h2>For patients</h2>
-      <ul>
-        <li>Create an account and verify your email address.</li>
-        <li>Add your medical history, allergies and emergency contacts.</li>
-        <li>Use the symptom checker for preliminary guidance, then book a verified doctor if needed.</li>
-        <li>Choose whether to share your records with the doctor for the appointment.</li>
-        <li>Receive your prescription, send it to a verified pharmacy, set medication reminders and track expenses.</li>
-      </ul>
-      <h2>For doctors</h2>
-      <ul>
-        <li>Register with your Nepal Medical Council number and upload your credentials.</li>
-        <li>After verification, set your availability, manage appointments, record consultations and issue prescriptions.</li>
-        <li>Accept affiliation invitations from hospitals you work with.</li>
-      </ul>
-      <h2>For hospitals and pharmacies</h2>
-      <ul>
-        <li>Register the organization, set its location and upload registration documents.</li>
-        <li>After verification, the organization appears publicly. Invite staff with role-based permissions.</li>
-        <li>Hospitals manage departments, services and doctor affiliations; pharmacies manage inventory, prices and prescription orders.</li>
-      </ul>
-      <Button to="/register" className="mt-4">Create an account</Button>
-    </StaticPage>
+    <section className="mt-8" aria-labelledby="contact-email-heading">
+      <h2 id="contact-email-heading" className="text-xl font-semibold">Email</h2>
+      {contactEmail ? (
+        <p className="mt-2">
+          <a className="text-brand-700 underline" href={`mailto:${contactEmail}`}>{contactEmail}</a>
+        </p>
+      ) : (
+        <p className="mt-2 text-slate-600">No contact address has been published yet.</p>
+      )}
+      {contactNote && <p className="mt-2 text-slate-700">{contactNote}</p>}
+    </section>
   );
 }
 
 export function ContactPage() {
-  const email = import.meta.env.VITE_CONTACT_EMAIL ?? 'support@example.org';
   return (
-    <StaticPage title="Contact" intro="Questions about the platform, verification or your account.">
-      <Alert tone="error" title="Medical emergency?">Do not use this page. Open Emergency assistance or call emergency services immediately.</Alert>
-      <h2>Email</h2>
-      <p>
-        <a className="text-brand-700 underline" href={`mailto:${email}`}>{email}</a>
-      </p>
-      <p>For questions about a specific doctor, hospital or pharmacy, please contact them directly using the details on their profile.</p>
-    </StaticPage>
+    <SitePage
+      slug="contact"
+      before={
+        <>
+          <Alert tone="error" title="Medical emergency?" className="mt-6">
+            Do not use this page. Open Emergency assistance or call emergency services immediately.
+          </Alert>
+          <ContactDetails />
+        </>
+      }
+    />
   );
 }
 
 export function PrivacyPage() {
-  return (
-    <StaticPage title="Privacy policy">
-      <Alert tone="warning" title="Draft">This policy is a draft for an academic project and has not been reviewed by a lawyer. It must be reviewed against Nepal’s Individual Privacy Act, 2075 (2018) and related healthcare regulations before real use.</Alert>
-      <h2>Information we collect</h2>
-      <ul>
-        <li>Account details: name, email, phone number and password (stored only as a secure hash).</li>
-        <li>Health information you choose to enter: history, allergies, conditions, documents, symptom assessments.</li>
-        <li>Information created by your care: appointments, consultation notes, prescriptions and pharmacy orders.</li>
-        <li>Expenses and receipts you record.</li>
-      </ul>
-      <h2>How access is controlled</h2>
-      <ul>
-        <li>Doctors can see your medical information only when you grant consent, and you can revoke it.</li>
-        <li>Pharmacies see only the prescription and contact details needed to process an order you send them.</li>
-        <li>Administrators verify professionals and organizations; they do not browse patient records.</li>
-        <li>Access to medical records is logged and visible to you under Privacy &amp; consent.</li>
-      </ul>
-      <h2>Notifications</h2>
-      <p>Emails and push notifications do not include medical details unless you enable that option.</p>
-      <h2>Your choices</h2>
-      <p>You can update your information, manage consent, sign out other devices and change notification preferences at any time.</p>
-    </StaticPage>
-  );
+  return <SitePage slug="privacy" />;
 }
 
 export function TermsPage() {
-  return (
-    <StaticPage title="Terms and conditions">
-      <Alert tone="warning" title="Draft">These terms are a draft for an academic project and require legal review before real use.</Alert>
-      <h2>Not a substitute for medical care</h2>
-      <p>Symptom assessments and health information are preliminary guidance only. They are not a diagnosis. Always consult a qualified healthcare professional, and call emergency services in an emergency.</p>
-      <h2>Professional accounts</h2>
-      <p>Doctors, hospitals and pharmacies must provide accurate registration information. Accounts may be suspended if information is false or misused.</p>
-      <h2>Prices and availability</h2>
-      <p>Medicine prices and stock are reported by pharmacies and may change. A price is confirmed only when a pharmacy confirms your order. Hospital listings do not guarantee bed, staff or service availability.</p>
-      <h2>Acceptable use</h2>
-      <p>Do not access information you are not authorized to see, upload harmful files, or misuse prescriptions.</p>
-    </StaticPage>
-  );
+  return <SitePage slug="terms" />;
 }

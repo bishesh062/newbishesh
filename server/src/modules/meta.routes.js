@@ -5,7 +5,7 @@
 import { Router } from 'express';
 import { NEPAL_PROVINCES } from '../common/nepal.js';
 import { MEMBERSHIP_ROLES, ORG_TYPE_PERMISSIONS } from '../common/permissions.js';
-import { SPECIALIZATIONS } from './practitioners/specializations.js';
+import { activeNames as activeSpecializations } from './specializations/specializations.service.js';
 import { env } from '../config/env.js';
 import { providerInfo } from './maps/maps.service.js';
 import { EXPENSE_CATEGORIES } from './expenses/expense.model.js';
@@ -14,15 +14,15 @@ import { ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_SEVERITIES } from './announcements
 
 export const metaRouter = Router();
 
-metaRouter.get('/', (req, res) => {
-  res.set('Cache-Control', 'public, max-age=3600');
+metaRouter.get('/', async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=300'); // the specialisation list can change
   res.json({
     data: {
       country: 'NP',
       currency: env.DEFAULT_CURRENCY,
       timezone: env.DEFAULT_TIMEZONE,
       provinces: NEPAL_PROVINCES,
-      specializations: SPECIALIZATIONS,
+      specializations: await activeSpecializations(),
       membershipRoles: Object.fromEntries(
         Object.entries(MEMBERSHIP_ROLES).map(([type, roles]) => [
           type,

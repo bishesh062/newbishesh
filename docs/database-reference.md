@@ -4,7 +4,7 @@ Generated from the Mongoose models by `npm run docs:db -w server`. Do not edit b
 the model and run the script again. For how the collections fit together, see
 [database-design.md](database-design.md).
 
-34 collections. Every collection also has `_id`; most have `createdAt` and `updatedAt`.
+39 collections. Every collection also has `_id`; most have `createdAt` and `updatedAt`.
 
 ## ActionToken (`actiontokens`)
 
@@ -881,7 +881,7 @@ Indexes:
 | title | String |  |  |
 | licenseNumber | String | yes |  |
 | licenseCouncil | String |  |  |
-| specialization | String | yes | one of 24 values |
+| specialization | String | yes |  |
 | qualifications | array of objects |  |  |
 | qualifications[].degree | String | yes |  |
 | qualifications[].institution | String |  |  |
@@ -1006,6 +1006,17 @@ Indexes:
 - user
 - endpoint — unique
 
+## RateLimitCounter (`ratelimitcounters`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| hits | Number | yes |  |
+| resetAt | Date | yes |  |
+
+Indexes:
+
+- resetAt — expires after 0s
+
 ## RulesetReview (`rulesetreviews`)
 
 | Field | Type | Required | Notes |
@@ -1046,6 +1057,85 @@ Indexes:
 
 - user
 - expiresAt — expires after 0s
+
+## SitePage (`sitepages`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| slug | String | yes | `about`, `how-it-works`, `contact`, `privacy`, `terms` |
+| published | object | yes |  |
+| published.title | String | yes |  |
+| published.intro | String |  |  |
+| published.body | String | yes |  |
+| published.version | Number | yes |  |
+| published.publishedAt | Date | yes |  |
+| published.publishedBy | ObjectId |  | → User |
+| draft | object |  |  |
+| draft.title | String | yes |  |
+| draft.intro | String |  |  |
+| draft.body | String | yes |  |
+| draftUpdatedAt | Date |  |  |
+| draftUpdatedBy | ObjectId |  | → User |
+| legalReviewRequired | Boolean |  |  |
+| legalReview | object |  |  |
+| legalReview.version | Number | yes |  |
+| legalReview.reviewerName | String | yes |  |
+| legalReview.reviewedOn | Date | yes |  |
+| legalReview.notes | String |  |  |
+| legalReview.recordedBy | ObjectId |  | → User |
+| legalReview.recordedAt | Date | yes |  |
+| createdAt | Date |  | immutable |
+| updatedAt | Date |  |  |
+
+Indexes:
+
+- slug — unique
+
+## SitePageRevision (`sitepagerevisions`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| slug | String | yes | `about`, `how-it-works`, `contact`, `privacy`, `terms` |
+| version | Number | yes |  |
+| title | String | yes |  |
+| intro | String |  |  |
+| body | String | yes |  |
+| publishedAt | Date | yes |  |
+| publishedBy | ObjectId |  | → User |
+| createdAt | Date |  | immutable |
+| updatedAt | Date |  |  |
+
+Indexes:
+
+- slug, version (desc) — unique
+
+## SiteSettings (`sitesettings`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| contactEmail | String |  |  |
+| contactNote | String |  |  |
+| updatedBy | ObjectId |  | → User |
+| createdAt | Date |  | immutable |
+| updatedAt | Date |  |  |
+
+## Specialization (`specializations`)
+
+| Field | Type | Required | Notes |
+|---|---|---|---|
+| name | String | yes | immutable |
+| nameKey | String | yes | immutable |
+| active | Boolean |  |  |
+| sortOrder | Number |  |  |
+| createdBy | ObjectId |  | → User |
+| retiredAt | Date |  |  |
+| createdAt | Date |  | immutable |
+| updatedAt | Date |  |  |
+
+Indexes:
+
+- nameKey — unique
+- active, sortOrder, name
 
 ## StockMovement (`stockmovements`)
 

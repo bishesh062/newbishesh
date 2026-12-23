@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { evaluate, SYMPTOM_IDS } from '../../src/modules/symptoms/engine.js';
 import { extractFindings } from '../../src/modules/symptoms/textMatcher.js';
 import { RED_FLAGS, RULES, SYMPTOMS, SYSTEM_SPECIALIZATIONS } from '../../src/modules/symptoms/ruleset.js';
-import { SPECIALIZATIONS } from '../../src/modules/practitioners/specializations.js';
+import { DEFAULT_SPECIALIZATIONS as SPECIALIZATIONS } from '../../src/modules/specializations/defaults.js';
 
 const adult = { ageYears: 30, durationDays: 1 };
 

@@ -59,6 +59,8 @@ const schema = z.object({
   COOKIE_SECURE: bool(false),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
   RATE_LIMIT_ENABLED: bool(true),
+  // mongo: counts shared by every API process (stored in MongoDB); memory: per process.
+  RATE_LIMIT_STORE: z.enum(['mongo', 'memory']).default('mongo'),
 
   // Email
   EMAIL_PROVIDER: z.enum(['console', 'memory', 'smtp', 'resend']).default('console'),
@@ -88,7 +90,9 @@ const schema = z.object({
   MAPS_TIMEOUT_MS: z.coerce.number().int().positive().default(8000),
 
   // File storage
-  STORAGE_DRIVER: z.enum(['local']).default('local'),
+  // gridfs: uploaded files in MongoDB (shared by every process, included in database backups);
+  // local: files on this machine's disk in STORAGE_LOCAL_DIR.
+  STORAGE_DRIVER: z.enum(['gridfs', 'local']).default('gridfs'),
   STORAGE_LOCAL_DIR: z.string().default('./storage'),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(10),
 

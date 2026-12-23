@@ -96,13 +96,16 @@ the proxy's address):
 | Emails sent on request (verification, password reset) | 10 an hour |
 | Map searches (place search, directions, nearby hospitals) | 30 a minute |
 
-Responses include the standard `RateLimit` and `RateLimit-Policy` headers.
+Responses include the standard `RateLimit` and `RateLimit-Policy` headers. Counts are kept in
+MongoDB (`RATE_LIMIT_STORE=mongo`), so they are shared by all API processes and survive a restart;
+addresses are stored as SHA-256 hashes. If the store cannot be reached, requests are allowed and a
+warning is logged.
 
 ## Route groups
 
 | Prefix | What it covers | Access |
 |---|---|---|
-| `/health`, `/health/ready`, `/meta` | Liveness, readiness, public settings | Public |
+| `/health`, `/health/ready`, `/meta` | Liveness, readiness, public settings (including the specialisations currently offered) | Public |
 | `/auth` | Registration, sign-in, refresh, email verification, password reset | Public (mostly) |
 | `/me` | Own account, notification settings and `GET /me/export` (all of one's own data as a JSON file download, not wrapped in `data`; 5 an hour); sessions and password change are under `/auth` | Signed in |
 | `/doctors` | Public doctor directory and slots; a doctor's own profile and availability | Mixed |
@@ -117,7 +120,8 @@ Responses include the standard `RateLimit` and `RateLimit-Policy` headers.
 | `/emergency` | Emergency contacts (admin-verified) and nearby hospitals | Public |
 | `/maps` | Place search, directions, travel times (through the server) | Public, rate limited |
 | `/health-content`, `/announcements` | Published articles and notices | Public |
-| `/admin` | Verification, users, medicines, content, emergency contacts, audit log, system status | Super Admin |
+| `/site` | `GET /site/pages/:slug` (about, how-it-works, contact, privacy, terms: the published version, with whether a legal review covers it) and `GET /site/settings` (published contact address) | Public |
+| `/admin` | Verification, users, medicines, content, emergency contacts, site pages (`/admin/site`: drafts, publishing, versions, legal review records, contact settings), specialisations (`/admin/specializations`), audit log, system status | Super Admin |
 
 ## Health checks
 

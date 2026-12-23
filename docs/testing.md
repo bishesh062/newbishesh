@@ -57,6 +57,7 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 | Notifications | `affiliations-notifications-patients.test.js`, `medications.test.js`, `announcements-system.test.js` |
 | Expenses | `expenses.test.js` |
 | Personal data export | `data-export.test.js`: own records only, finalised notes only, no secrets, deleted records or other people's data; audit entry; sign-in required |
+| Data kept in MongoDB | `storage.test.js` (uploads in GridFS, old disk files still readable, migration with checksum check), `rate-limit-store.test.js` (counts shared between processes, hashed addresses, atomic increments, fails open), `site.test.js` (site pages: drafts, publishing, versions, stale-version conflict, legal review per version, contact settings, admin only), `specializations.test.js` (defaults inserted once, add, retire, reactivate, registration checked against the active list); client: `StaticPages.test.jsx`, `AdminSitePages.test.jsx`, `AdminSpecializationsPage.test.jsx` |
 | Deployment | `deployment.test.js`: every route is in the OpenAPI document with the right access description; `/api/docs` served; readiness check (database and worker heartbeat); serving the built web app (caching, CSP, 404s, refuses without a build); seed rules (labelled, no emergency numbers or admin, idempotent, removal leaves real records alone, local databases only) |
 
 ### End-to-end tests (`e2e/tests/`)
@@ -124,8 +125,8 @@ This was done by hand; there is no automated mutation testing.
 
 ## Coverage (17 December 2026)
 
-- **Server:** 91.5% of lines, 74.4% of branches, 89.7% of functions (26 files, 195 tests).
-- **Client components:** 31.0% of lines across all client source files (19 files, 59 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+- **Server:** 91.6% of lines, 74.5% of branches, 90.0% of functions (30 files, 213 tests).
+- **Client components:** 32.4% of lines across all client source files (22 files, 66 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
 
 ## Continuous integration
 

@@ -1,5 +1,6 @@
 # Production-style deployment on one server: Caddy (HTTPS) → API (+ web app) and a worker,
-# with MongoDB in a container. See docs/deployment.md for every step, including MongoDB Atlas
+# with MongoDB in a container. Uploaded files are stored in MongoDB too (STORAGE_DRIVER=gridfs),
+# so no storage volume is needed. See docs/deployment.md for every step, including MongoDB Atlas
 # instead of the mongo service, backups and updates.
 #
 #   cp deploy/production.env.example deploy/production.env   # then fill it in
@@ -24,8 +25,6 @@ services:
     environment:
       RUN_JOBS_IN_PROCESS: "false"
       TRUST_PROXY: "1"
-    volumes:
-      - storage:/data/storage
     depends_on: [mongo]
 
   worker:
@@ -33,8 +32,6 @@ services:
     restart: unless-stopped
     command: ["node", "src/worker.js"]
     env_file: deploy/production.env
-    volumes:
-      - storage:/data/storage
     depends_on: [mongo]
     healthcheck:
       disable: true
@@ -55,6 +52,5 @@ services:
 
 volumes:
   mongo-data:
-  storage:
   caddy-data:
   caddy-config:

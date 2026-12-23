@@ -108,7 +108,9 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
 - [ ] HTTPS only; `COOKIE_SECURE=true`; `TRUST_PROXY` matches the number of proxies.
 - [ ] MongoDB not reachable from the internet; its own user and password; TLS for remote
       connections; encrypted disk or Atlas encryption at rest.
-- [ ] The file storage volume is private, encrypted at rest and backed up with the database.
+- [ ] Uploaded files are in MongoDB (GridFS) by default and covered by the database's encryption
+      and backups. If `STORAGE_DRIVER=local` is used instead, the storage volume is private,
+      encrypted at rest and backed up with the database.
 - [ ] Real email provider with SPF, DKIM and DMARC for the sending domain.
 - [ ] Super Admin accounts limited to the people who need them, with strong unique passwords.
 - [ ] Backups encrypted and a restore tested ([backup.md](backup.md)).
@@ -125,7 +127,8 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
   policy is in [data-retention.md](data-retention.md).
 - **Two-factor sign-in** is not implemented.
 - **Field-level encryption** is not used; protection at rest depends on the database and disk.
-- **Rate limits are per process** and reset on restart (see [architecture.md](architecture.md#scaling)).
+- **Rate limits fail open.** Counters are shared in MongoDB; if the database is unreachable,
+  requests are allowed (and logged) instead of refused, so limits do not apply during an outage.
 - **No independent penetration test** has been done.
 
 ## Reporting a problem

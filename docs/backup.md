@@ -1,13 +1,13 @@
 # Backup and recovery
 
-Two things hold data and **both** must be backed up, at the same time:
+With the default settings everything is in **MongoDB**: accounts, appointments, prescriptions,
+orders, site pages, and the uploaded documents themselves (records, licences, receipts) in the
+GridFS collections `uploads.files` and `uploads.chunks`. One database backup covers all of it.
 
-1. **MongoDB**: accounts, appointments, prescriptions, records metadata, orders, everything else.
-2. **File storage** (`STORAGE_LOCAL_DIR`, the `storage` volume in docker-compose): the uploaded
-   documents themselves (records, licences, receipts). The database only points to them.
-
-A database restored without its files leaves broken documents; files without the database are
-unusable.
+Only if you set `STORAGE_DRIVER=local`, or still have files saved with it before switching
+(`npm run storage:migrate -w server --dry-run` lists them), do the files live on disk in
+`STORAGE_LOCAL_DIR`. Then back up that directory together with the database (the optional file
+step below): a database restored without its files leaves broken documents.
 
 > The commands below use the standard MongoDB tools (`mongodump`, `mongorestore`) and Docker. They
 > have **not** been run on the development machine, which has neither. Test them on your server
@@ -33,7 +33,7 @@ to named operators, deleted when past retention.
 
 Use Atlas's own backups (cloud backup with point-in-time restore on dedicated tiers): set the
 schedule and retention in the cluster's **Backup** settings and run a test restore into a separate
-cluster. You still need to back up the file storage yourself.
+cluster. Uploaded files are included, because they are stored in the database.
 
 ## Docker Compose (self-hosted MongoDB)
 
@@ -54,20 +54,22 @@ docker compose exec -T mongo sh -c \
   'mongodump --username root --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin \
      --db healthcare --archive --gzip' > "backups/db-$stamp.archive.gz"
 
-# 2. Uploaded files, from the storage volume
-docker compose run --rm --no-deps --user root -v "$PWD/backups:/backups" --entrypoint sh api \
-  -c "tar -czf /backups/files-$stamp.tar.gz -C /data/storage ."
-
-# 3. Encrypt both before copying them anywhere (age, gpg or your storage's client-side encryption)
+# 2. Encrypt before copying it anywhere (age, gpg or your storage's client-side encryption)
 age -r <your-public-key> -o "backups/db-$stamp.archive.gz.age" "backups/db-$stamp.archive.gz"
-age -r <your-public-key> -o "backups/files-$stamp.tar.gz.age" "backups/files-$stamp.tar.gz"
-rm "backups/db-$stamp.archive.gz" "backups/files-$stamp.tar.gz"   # the files archive is owned by root
+rm "backups/db-$stamp.archive.gz"
 
-# 4. Copy off the server (rclone, aws s3 cp, restic, ...), then prune old local copies
+# 3. Copy off the server (rclone, aws s3 cp, restic, ...), then prune old local copies
 ```
 
-Take the file archive right after the database dump. Uploads made between the two steps may be
-in the files but not the database; that is harmless (orphan files), whereas the reverse would not be.
+**Only with `STORAGE_DRIVER=local`:** the compose file has no storage volume any more, so first
+add one (`storage:/data/storage` on `api` and `worker`). Then archive it right after the database dump, and
+encrypt and copy it in the same way. Uploads made between the two steps may be in the files but
+not the database; that is harmless (orphan files), whereas the reverse would not be.
+
+```bash
+docker compose run --rm --no-deps --user root -v "$PWD/backups:/backups" --entrypoint sh api \
+  -c "tar -czf /backups/files-$stamp.tar.gz -C /data/storage ."
+```
 
 Schedule it with cron or a systemd timer, for example daily at 02:30 Nepal time (20:45 UTC):
 
@@ -90,8 +92,9 @@ docker compose exec -T mongo sh -c \
   'mongorestore --username root --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin \
      --nsInclude "healthcare.*" --drop --archive --gzip' < backups/db-<stamp>.archive.gz
 
-docker compose run --rm --no-deps --user root -v "$PWD/backups:/backups" --entrypoint sh api \
-  -c "find /data/storage -mindepth 1 -delete && tar -xzf /backups/files-<stamp>.tar.gz -C /data/storage && chown -R node:node /data/storage"
+# only with STORAGE_DRIVER=local: restore the file archive too
+# docker compose run --rm --no-deps --user root -v "$PWD/backups:/backups" --entrypoint sh api \
+#   -c "find /data/storage -mindepth 1 -delete && tar -xzf /backups/files-<stamp>.tar.gz -C /data/storage && chown -R node:node /data/storage"
 
 docker compose run --rm api node scripts/db-indexes.js
 docker compose up -d api worker

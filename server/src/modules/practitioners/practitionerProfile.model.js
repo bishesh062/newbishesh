@@ -8,7 +8,6 @@
 import mongoose from 'mongoose';
 import { addressSchema, geoPointSchema } from '../../common/schemas.js';
 import { ALL_VERIFICATION_STATUSES, VERIFICATION_STATUS } from '../../common/permissions.js';
-import { SPECIALIZATIONS } from './specializations.js';
 
 const { Schema } = mongoose;
 
@@ -41,7 +40,8 @@ const practitionerProfileSchema = new Schema(
     title: { type: String, default: 'Dr.', maxlength: 20 },
     licenseNumber: { type: String, required: true, trim: true, maxlength: 60 },
     licenseCouncil: { type: String, default: 'Nepal Medical Council', maxlength: 120 },
-    specialization: { type: String, enum: SPECIALIZATIONS, required: true },
+    // One of the specialisations in the Specialization collection (checked when saved through the API).
+    specialization: { type: String, required: true, trim: true, maxlength: 80 },
     qualifications: { type: [qualificationSchema], default: [] },
     experienceYears: { type: Number, min: 0, max: 70 },
     bio: { type: String, trim: true, maxlength: 2000 },

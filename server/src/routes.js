@@ -19,6 +19,7 @@ import { expensesRouter } from './modules/expenses/expenses.routes.js';
 import { medicationsRouter } from './modules/medications/medications.routes.js';
 import { healthContentRouter } from './modules/content/content.routes.js';
 import { announcementsRouter } from './modules/announcements/announcements.routes.js';
+import { siteRouter } from './modules/site/site.routes.js';
 import { practitionersRouter } from './modules/practitioners/practitioners.routes.js';
 import { patientsRouter } from './modules/patients/patients.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
@@ -87,6 +88,7 @@ export function buildApiRouter() {
   api.use('/medicines', medicinesRouter);
   api.use('/health-content', healthContentRouter);
   api.use('/announcements', announcementsRouter);
+  api.use('/site', siteRouter);
   api.use('/appointments/:id/consultation', authenticate, consultationRouter);
   api.use('/appointments/:id/prescriptions', authenticate, appointmentPrescriptionsRouter);
   api.use('/appointments', authenticate, appointmentsRouter);
