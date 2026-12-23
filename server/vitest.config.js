@@ -19,6 +19,8 @@ export default defineConfig({
       MAPS_PROVIDER: 'none',
       RUN_JOBS_IN_PROCESS: 'false',
       STORAGE_LOCAL_DIR: path.join(os.tmpdir(), 'healthcare-test-storage'),
+      // Test-only key (32 zero-free synthetic bytes); real deployments generate their own.
+      MFA_ENCRYPTION_KEY: Buffer.from('synthetic-test-key-not-for-prod!').toString('base64'),
       CLIENT_URL: 'http://localhost:5173',
       CORS_ORIGINS: 'http://localhost:5173',
     },

@@ -56,6 +56,8 @@ Fill in every value marked `CHANGE` in `deploy/production.env` (git-ignored):
 - `DOMAIN`, `CLIENT_URL`, `CORS_ORIGINS`: your domain (`https://` for the last two).
 - `APP_NAME` and `EMAIL_FROM`: your product name ("Sahayog Health" is a placeholder).
 - `JWT_ACCESS_SECRET`: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`.
+- `MFA_ENCRYPTION_KEY`: `openssl rand -base64 32`. It encrypts two-factor secrets; store a copy
+  with your other secrets, because without it nobody can use their authenticator app.
 - `MONGO_INITDB_ROOT_PASSWORD` and the same password in `MONGODB_URI` (URL-encode special
   characters, or use letters and digits only).
 - Email settings (see [Email](#email)).

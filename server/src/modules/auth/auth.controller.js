@@ -5,6 +5,8 @@ import * as authService from './auth.service.js';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './tokens.js';
 import { serializeUser } from '../users/user.model.js';
 import { getAccountOverview } from '../users/users.service.js';
+import { recordAudit } from '../audit/audit.service.js';
+import * as mfaService from './mfa.service.js';
 
 const meta = (req) => ({ ip: req.ip, userAgent: req.get('user-agent') });
 
@@ -28,9 +30,49 @@ export async function registerDoctor(req, res) {
 
 export async function login(req, res) {
   const result = await authService.login(req.body, meta(req));
+  if (result.mfaRequired) {
+    res.json({ data: { mfaRequired: true, mfaToken: result.mfaToken } });
+    return;
+  }
   setRefreshCookie(res, result.refreshToken, result.refreshExpiresAt);
   const overview = await getAccountOverview(result.user._id);
   res.json({ data: { accessToken: result.accessToken, ...overview } });
+}
+
+export async function loginMfa(req, res) {
+  const result = await authService.completeMfaLogin(req.body, meta(req));
+  setRefreshCookie(res, result.refreshToken, result.refreshExpiresAt);
+  const overview = await getAccountOverview(result.user._id);
+  if (result.recoveryCodesLeft !== undefined) {
+    await recordAudit(req, { actor: result.user._id, actorRoles: result.user.roles, action: 'auth.mfa.recovery_code_used', resourceType: 'user', resourceId: result.user._id, metadata: { left: result.recoveryCodesLeft } });
+  }
+  res.json({ data: { accessToken: result.accessToken, ...overview, ...(result.recoveryCodesLeft !== undefined ? { recoveryCodesLeft: result.recoveryCodesLeft } : {}) } });
+}
+
+export async function mfaStatus(req, res) {
+  res.json({ data: await mfaService.status(req.auth.userId) });
+}
+
+export async function mfaSetup(req, res) {
+  res.json({ data: await mfaService.startSetup(req.auth.userId, req.body) });
+}
+
+export async function mfaEnable(req, res) {
+  const data = await mfaService.enable(req.auth.userId, req.auth.sessionId, req.body, { revokeOtherSessions: authService.revokeAllSessions });
+  await recordAudit(req, { action: 'auth.mfa.enable', resourceType: 'user', resourceId: req.auth.userId });
+  res.json({ data: { ...data, message: 'Two-factor sign-in is on. Other devices were signed out.' } });
+}
+
+export async function mfaDisable(req, res) {
+  await mfaService.disable(req.auth.userId, req.body);
+  await recordAudit(req, { action: 'auth.mfa.disable', resourceType: 'user', resourceId: req.auth.userId });
+  res.json({ data: { message: 'Two-factor sign-in is off.' } });
+}
+
+export async function mfaRecoveryCodes(req, res) {
+  const data = await mfaService.regenerateRecoveryCodes(req.auth.userId, req.body);
+  await recordAudit(req, { action: 'auth.mfa.recovery_codes', resourceType: 'user', resourceId: req.auth.userId });
+  res.json({ data });
 }
 
 export async function refresh(req, res) {

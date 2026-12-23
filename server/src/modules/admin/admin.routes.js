@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { authenticate, requireRole } from '../../common/middleware/auth.js';
 import { validate } from '../../common/middleware/validate.js';
-import { objectId, paginationQuery, text } from '../../common/validation.js';
+import { objectId, paginationQuery, requiredText, text } from '../../common/validation.js';
 import { ALL_ORG_TYPES, ALL_ROLES, ALL_VERIFICATION_STATUSES, ROLES } from '../../common/permissions.js';
 import { listAuditLogs, recordAudit } from '../audit/audit.service.js';
 import * as service from './admin.service.js';
@@ -15,6 +15,7 @@ import { siteAdminRouter } from '../site/site.routes.js';
 import { specializationsAdminRouter } from '../specializations/specializations.routes.js';
 import { announcementsAdminRouter } from '../announcements/announcements.routes.js';
 import * as system from './system.service.js';
+import { adminReset as resetUserMfa } from '../auth/mfa.service.js';
 
 export const adminRouter = Router();
 adminRouter.use(authenticate, requireRole(ROLES.SUPER_ADMIN));
@@ -57,6 +58,16 @@ adminRouter.post('/verifications/organizations/:id/decision', validate({ params:
   await recordAudit(req, { action: `admin.organization.${req.body.decision}`, resourceType: 'organization', resourceId: req.params.id, organization: req.params.id, metadata: { notes: req.body.notes } });
   res.json({ data });
 });
+
+adminRouter.post(
+  '/users/:id/mfa-reset',
+  validate({ params: z.object({ id: objectId }), body: z.object({ reason: requiredText(500, 'Reason') }) }),
+  async (req, res) => {
+    const data = await resetUserMfa(req.params.id);
+    await recordAudit(req, { action: 'admin.user.mfa_reset', resourceType: 'user', resourceId: req.params.id, metadata: { reason: req.body.reason } });
+    res.json({ data });
+  },
+);
 
 adminRouter.get(
   '/users',

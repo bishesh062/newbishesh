@@ -14,6 +14,8 @@ export function renderWithProviders(ui, { route = '/', auth = {} } = {}) {
     hasRole: () => false,
     membershipFor: () => null,
     login: async () => {},
+    verifyMfa: async () => {},
+    startSession: (data) => data,
     logout: async () => {},
     reloadAccount: async () => {},
     ...auth,

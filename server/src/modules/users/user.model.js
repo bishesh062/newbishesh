@@ -38,6 +38,15 @@ const userSchema = new Schema(
     failedLoginAttempts: { type: Number, default: 0, select: false },
     lockUntil: { type: Date, select: false },
     lastLoginAt: Date,
+    // Two-factor sign-in (authenticator app). The secret is encrypted (auth/mfaCrypto.js);
+    // recovery codes are stored only as SHA-256 hashes and removed when used.
+    mfaEnabled: { type: Boolean, default: false },
+    mfaEnabledAt: Date,
+    mfaSecret: { type: String, select: false },
+    mfaPendingSecret: { type: String, select: false },
+    mfaPendingAt: { type: Date, select: false },
+    mfaLastStep: { type: Number, select: false },
+    mfaRecoveryCodes: { type: [String], select: false, default: undefined },
     timezone: { type: String, default: 'Asia/Kathmandu' },
     locale: { type: String, default: 'en' },
     notificationPreferences: { type: notificationPreferencesSchema, default: () => ({}) },
@@ -58,6 +67,7 @@ userSchema.set('toJSON', {
     delete ret.passwordHash;
     delete ret.failedLoginAttempts;
     delete ret.lockUntil;
+    for (const k of ['mfaSecret', 'mfaPendingSecret', 'mfaPendingAt', 'mfaLastStep', 'mfaRecoveryCodes']) delete ret[k];
     return ret;
   },
 });
@@ -77,6 +87,7 @@ export function serializeUser(user) {
     locale: user.locale,
     notificationPreferences: user.notificationPreferences,
     lastLoginAt: user.lastLoginAt ?? null,
+    mfaEnabled: Boolean(user.mfaEnabled),
     createdAt: user.createdAt,
   };
 }

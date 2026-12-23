@@ -11,10 +11,11 @@ the model and run the script again. For how the collections fit together, see
 | Field | Type | Required | Notes |
 |---|---|---|---|
 | user | ObjectId | yes | → User |
-| purpose | String | yes | `email_verification`, `password_reset` |
+| purpose | String | yes | `email_verification`, `password_reset`, `mfa_login` |
 | tokenHash | String | yes |  |
 | expiresAt | Date | yes |  |
 | usedAt | Date |  |  |
+| attempts | Number |  |  |
 | createdAt | Date |  | immutable |
 | updatedAt | Date |  |  |
 
@@ -1202,6 +1203,13 @@ Indexes:
 | failedLoginAttempts | Number |  | hidden by default |
 | lockUntil | Date |  | hidden by default |
 | lastLoginAt | Date |  |  |
+| mfaEnabled | Boolean |  |  |
+| mfaEnabledAt | Date |  |  |
+| mfaSecret | String |  | hidden by default |
+| mfaPendingSecret | String |  | hidden by default |
+| mfaPendingAt | Date |  | hidden by default |
+| mfaLastStep | Number |  | hidden by default |
+| mfaRecoveryCodes | array of String |  | hidden by default |
 | timezone | String |  |  |
 | locale | String |  |  |
 | notificationPreferences | object |  |  |

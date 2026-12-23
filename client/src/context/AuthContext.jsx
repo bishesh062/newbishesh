@@ -29,9 +29,8 @@ export function AuthProvider({ children }) {
     refreshSession().catch(() => applyAccount(null));
   }, [applyAccount, queryClient]);
 
-  const login = useCallback(
-    async (credentials) => {
-      const data = unwrap(await api.post('/auth/login', credentials));
+  const startSession = useCallback(
+    (data) => {
       setAccessToken(data.accessToken);
       queryClient.clear();
       applyAccount(stripToken(data));
@@ -39,6 +38,22 @@ export function AuthProvider({ children }) {
     },
     [applyAccount, queryClient],
   );
+
+  /** Password step. With two-factor sign-in on, returns { mfaRequired, mfaToken } and signs nobody in yet. */
+  const login = useCallback(
+    async (credentials) => {
+      const data = unwrap(await api.post('/auth/login', credentials));
+      if (data.mfaRequired) return { mfaRequired: true, mfaToken: data.mfaToken };
+      return startSession(data);
+    },
+    [startSession],
+  );
+
+  /**
+   * Second step: { mfaToken, code } or { mfaToken, recoveryCode }. Returns the sign-in result
+   * without starting the session, so the page can show a notice first; pass it to startSession.
+   */
+  const verifyMfa = useCallback(async (body) => unwrap(await api.post('/auth/login/mfa', body)), []);
 
   const logout = useCallback(async () => {
     try {
@@ -66,10 +81,12 @@ export function AuthProvider({ children }) {
       hasRole: (role) => Boolean(state.account?.user?.roles?.includes(role)),
       membershipFor: (orgId) => state.account?.memberships?.find((m) => m.organization.id === orgId) ?? null,
       login,
+      verifyMfa,
+      startSession,
       logout,
       reloadAccount,
     }),
-    [state, login, logout, reloadAccount],
+    [state, login, verifyMfa, startSession, logout, reloadAccount],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

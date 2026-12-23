@@ -28,6 +28,8 @@ Object.assign(process.env, {
   RUN_JOBS_IN_PROCESS: 'true',
   JOB_POLL_INTERVAL_MS: '300',
   STORAGE_LOCAL_DIR: path.join(os.tmpdir(), `healthcare-e2e-storage-${process.pid}`),
+  // Test-only key; real deployments generate their own (openssl rand -base64 32).
+  MFA_ENCRYPTION_KEY: Buffer.from('synthetic-e2e-key-not-for-prod!!').toString('base64'),
   CLIENT_URL: WEB_ORIGIN,
   CORS_ORIGINS: WEB_ORIGIN,
 });
@@ -42,6 +44,7 @@ const { memoryOutbox } = await import('../../server/src/modules/notifications/pr
 const { Medicine } = await import('../../server/src/modules/medicines/medicine.model.js');
 const { Appointment } = await import('../../server/src/modules/appointments/appointment.model.js');
 const { HospitalDetails } = await import('../../server/src/modules/organizations/hospitalDetails.model.js');
+const { User } = await import('../../server/src/modules/users/user.model.js');
 
 await connectDatabase();
 await Promise.all(Object.values((await import('mongoose')).default.models).map((m) => m.init()));
@@ -83,6 +86,34 @@ const routes = {
   'POST /medicine': async ({ genericName, strength = '500 mg', form = 'tablet', requiresPrescription = false } = {}) => {
     const m = await Medicine.create({ genericName, strength, form, requiresPrescription, status: 'published', sources: [{ name: 'Synthetic test source', url: 'https://example.org/source' }] });
     return { id: String(m._id) };
+  },
+  /** Stocks a medicine in a pharmacy through the real API, signed in as the pharmacy's owner. */
+  'POST /inventory': async ({ orgId, ownerEmail, medicineId, unit = 'tablet', price = 10, quantity = 50 }) => {
+    const staff = await helpers.login(ownerEmail);
+    const res = await staff.post(`/api/organizations/${orgId}/inventory`).send({ medicineId, unit, price, quantity, lowStockThreshold: 5 });
+    if (res.status !== 201) throw new Error(`Stocking failed: ${res.status} ${JSON.stringify(res.body)}`);
+    return { id: res.body.data.id };
+  },
+  /** A verified synthetic doctor issues a prescription to a patient through the real API, after a visit that is under way. */
+  'POST /prescription': async ({ patientEmail, items, doctorName = 'Dr. Synthetic Prescriber' }) => {
+    const patient = await User.findOne({ email: patientEmail.toLowerCase() });
+    const doctor = await helpers.createDoctor({ name: doctorName });
+    const start = new Date(Date.now() - 10 * 60_000);
+    const appt = await Appointment.create({
+      referenceCode: `APT-${Math.random().toString(36).slice(2, 10).toUpperCase()}`,
+      patient: patient._id,
+      practitioner: doctor.user._id,
+      practitionerProfile: doctor.profile._id,
+      startAt: start,
+      endAt: new Date(start.getTime() + 30 * 60_000),
+      timezone: 'Asia/Kathmandu',
+      mode: 'in_person',
+      status: 'confirmed',
+    });
+    const api = await helpers.login(doctor.user.email);
+    const res = await api.post(`/api/appointments/${appt._id}/prescriptions`).send({ items, attest: true });
+    if (res.status !== 201) throw new Error(`Prescribing failed: ${res.status} ${JSON.stringify(res.body)}`);
+    return { id: res.body.data.id, referenceCode: res.body.data.referenceCode };
   },
   /** Moves the most recently booked appointment so it starts now (prescriptions open 30 minutes before). */
   'POST /appointments/start-latest': async () => {

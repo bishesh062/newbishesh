@@ -56,6 +56,11 @@ const schema = z.object({
   JWT_ACCESS_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
+  // Encrypts two-factor (authenticator app) secrets at rest: 32 random bytes, base64 or hex.
+  // Generate with `openssl rand -base64 32`. Without it, two-factor sign-in cannot be turned on.
+  // Keep it with your other secrets: if it is lost, users with two-factor sign-in need their
+  // recovery codes (or an administrator reset).
+  MFA_ENCRYPTION_KEY: optionalString,
   COOKIE_SECURE: bool(false),
   COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
   RATE_LIMIT_ENABLED: bool(true),
@@ -116,6 +121,13 @@ function loadEnv() {
   env.isProduction = env.NODE_ENV === 'production';
   env.isTest = env.NODE_ENV === 'test';
   env.corsOrigins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
+  if (env.MFA_ENCRYPTION_KEY) {
+    const raw = env.MFA_ENCRYPTION_KEY.trim();
+    const bytes = /^[0-9a-fA-F]{64}$/.test(raw) ? Buffer.from(raw, 'hex') : Buffer.from(raw, 'base64');
+    if (bytes.length !== 32) throw new Error('Invalid environment configuration:\n  - MFA_ENCRYPTION_KEY: must be 32 bytes, base64 or hex (openssl rand -base64 32)');
+    env.mfaEncryptionKey = bytes;
+  }
+  delete env.MFA_ENCRYPTION_KEY;
   env.apiDocsEnabled = env.API_DOCS_ENABLED === undefined ? !env.isProduction : ['true', '1'].includes(env.API_DOCS_ENABLED);
 
   if (env.isProduction) {

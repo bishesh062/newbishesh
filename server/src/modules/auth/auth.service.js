@@ -16,7 +16,8 @@ import { signAccessToken } from './tokens.js';
 import { PatientProfile } from '../patients/patientProfile.model.js';
 import { PractitionerProfile } from '../practitioners/practitionerProfile.model.js';
 import { queueEmail } from '../notifications/email.service.js';
-import { passwordResetEmail, verificationEmail } from '../notifications/email.templates.js';
+import { passwordResetEmail, securityEmail, verificationEmail } from '../notifications/email.templates.js';
+import { verifySecondFactor } from './mfa.service.js';
 import { withoutDoctorTitle } from '../practitioners/practitioners.validators.js';
 
 const MAX_FAILED_LOGINS = 5;
@@ -24,6 +25,8 @@ const LOCK_MINUTES = 15;
 const REFRESH_GRACE_MS = 60_000; // tolerate two browser tabs refreshing at the same moment
 const EMAIL_TOKEN_TTL_MS = 24 * 3600_000;
 const RESET_TOKEN_TTL_MS = 3600_000;
+const MFA_CHALLENGE_TTL_MS = 5 * 60_000;
+const MFA_MAX_ATTEMPTS = 5;
 
 let dummyHash;
 /** Used when the email does not exist, so response time does not reveal registered emails. */
@@ -176,9 +179,68 @@ export async function login({ email, password }, meta) {
   if (user.status !== 'active') {
     throw errors.forbidden('This account is not active. Contact support for help.', 'ACCOUNT_INACTIVE');
   }
+  if (user.mfaEnabled) {
+    // The password was right; a session is created only after the second factor.
+    await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0, lockUntil: null } });
+    const mfaToken = await issueActionToken(user._id, TOKEN_PURPOSES.MFA_LOGIN, MFA_CHALLENGE_TTL_MS);
+    return { mfaRequired: true, mfaToken };
+  }
   await User.updateOne({ _id: user._id }, { $set: { failedLoginAttempts: 0, lockUntil: null, lastLoginAt: new Date() } });
   const { session, refreshToken } = await createSession(user, meta);
   return { user, accessToken: signAccessToken(user, session._id), refreshToken, refreshExpiresAt: session.expiresAt };
+}
+
+/**
+ * Second step of a two-factor sign-in: the token from the password step plus a code from the
+ * authenticator app or a recovery code. A token allows MFA_MAX_ATTEMPTS wrong codes, then the
+ * person must enter their password again.
+ */
+export async function completeMfaLogin({ mfaToken, code, recoveryCode }, meta) {
+  const challenge = await ActionToken.findOne({
+    tokenHash: hashToken(mfaToken),
+    purpose: TOKEN_PURPOSES.MFA_LOGIN,
+    usedAt: null,
+    expiresAt: { $gt: new Date() },
+    attempts: { $lt: MFA_MAX_ATTEMPTS },
+  });
+  if (!challenge) throw errors.unauthenticated('This sign-in has expired. Please enter your email and password again.', 'MFA_CHALLENGE_EXPIRED');
+  const user = await User.findById(challenge.user);
+  if (!user || user.status !== 'active') {
+    throw errors.forbidden('This account is not active. Contact support for help.', 'ACCOUNT_INACTIVE');
+  }
+  const result = user.mfaEnabled ? await verifySecondFactor(user._id, { code, recoveryCode }) : null;
+  if (!result) {
+    const after = await ActionToken.findOneAndUpdate({ _id: challenge._id }, { $inc: { attempts: 1 } }, { returnDocument: 'after' });
+    const left = Math.max(0, MFA_MAX_ATTEMPTS - (after?.attempts ?? MFA_MAX_ATTEMPTS));
+    throw errors.unauthenticated(
+      left > 0
+        ? `That code is not right. ${left} attempt(s) left.`
+        : 'That code is not right. Please enter your email and password again.',
+      left > 0 ? 'INVALID_MFA_CODE' : 'MFA_CHALLENGE_EXPIRED',
+    );
+  }
+  const claimed = await ActionToken.findOneAndUpdate({ _id: challenge._id, usedAt: null }, { $set: { usedAt: new Date() } });
+  if (!claimed) throw errors.unauthenticated('This sign-in has expired. Please enter your email and password again.', 'MFA_CHALLENGE_EXPIRED');
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } });
+  if (result.method === 'recovery') {
+    try {
+      await queueEmail(user.email, securityEmail({
+        name: user.name,
+        heading: 'A recovery code was used',
+        paragraphs: [`Someone signed in to your account with a two-factor recovery code. ${result.recoveryCodesLeft} code(s) are left.`, 'If this was not you, reset your password at once and contact support.'],
+      }));
+    } catch (err) {
+      logger.error({ err, userId: String(user._id) }, 'Could not queue security email');
+    }
+  }
+  const { session, refreshToken } = await createSession(user, meta);
+  return {
+    user,
+    accessToken: signAccessToken(user, session._id),
+    refreshToken,
+    refreshExpiresAt: session.expiresAt,
+    ...(result.method === 'recovery' ? { recoveryCodesLeft: result.recoveryCodesLeft } : {}),
+  };
 }
 
 function parseRefreshToken(raw) {

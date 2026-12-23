@@ -106,7 +106,7 @@ warning is logged.
 | Prefix | What it covers | Access |
 |---|---|---|
 | `/health`, `/health/ready`, `/meta` | Liveness, readiness, public settings (including the specialisations currently offered) | Public |
-| `/auth` | Registration, sign-in, refresh, email verification, password reset | Public (mostly) |
+| `/auth` | Registration, sign-in, refresh, email verification, password reset; two-factor sign-in (`/auth/login/mfa`, `/auth/mfa/...`) | Public (mostly) |
 | `/me` | Own account, notification settings and `GET /me/export` (all of one's own data as a JSON file download, not wrapped in `data`; 5 an hour); sessions and password change are under `/auth` | Signed in |
 | `/doctors` | Public doctor directory and slots; a doctor's own profile and availability | Mixed |
 | `/organizations` | Hospital and pharmacy registration, profile, members; nested `affiliations`, `appointments`, `inventory`, `orders`, `reports` | Members with permissions |

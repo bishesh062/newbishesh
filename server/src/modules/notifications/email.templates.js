@@ -49,6 +49,14 @@ export function passwordResetEmail({ name, token }) {
   };
 }
 
+/** Account security notices (two-factor sign-in turned on or off, recovery code used). */
+export function securityEmail({ name, heading, paragraphs }) {
+  return {
+    subject: heading,
+    ...layout({ heading, paragraphs: [`Hello ${name},`, ...paragraphs], action: { label: 'Review your account', url: `${env.CLIENT_URL}/account` } }),
+  };
+}
+
 export function notificationEmail({ title, body, link }) {
   return {
     subject: title,

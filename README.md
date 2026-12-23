@@ -25,6 +25,7 @@ In an emergency, call your local emergency number or go to the nearest hospital.
 - **Administration:** verification of doctors and organisations, medicines, emergency numbers,
   content, announcements, site pages (About, Privacy, Terms and others, with versions and a
   legal-review record), contact address, medical specialisations, audit log, system status.
+- **Two-factor sign-in** with an authenticator app, recovery codes and an audited administrator reset.
 - **Storage:** all data, including uploaded documents (GridFS) and rate-limit counters, is kept
   in MongoDB.
 

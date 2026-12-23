@@ -11,9 +11,9 @@ Nothing here is production-ready. See "Known gaps" before relying on any part of
 | Check | Command | Result |
 |---|---|---|
 | Lint (server, client, end-to-end tests) | `npm run lint` | clean |
-| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 30 files, 213 tests passed (91.6% of lines) |
-| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 22 files, 66 tests passed (32.4% of all client source lines) |
-| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 23 tests passed (About and Privacy now load from the API) |
+| Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 32 files, 223 tests passed (91.9% of lines) |
+| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 23 files, 69 tests passed (32.5% of all client source lines) |
+| End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 25 tests passed (new: ordering against a prescription; two-factor sign-in) |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 | Client production build | `npm run build` | succeeds |
 | Live API smoke test of the pharmacy flow (Phase 5; synthetic accounts, local dev database) | script, not in the repo | 34 of 34 checks passed |
@@ -47,7 +47,7 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - Consultation notes; prescriptions written by a doctor, with an integrity check, a PDF, versions, amendment and revocation.
 - Patient medical profile and documents, shared with doctors only with the patient's consent.
 
-### 5. Hospitals, pharmacies, medicines, orders ✅ (prescription orders in the browser 🟡)
+### 5. Hospitals, pharmacies, medicines, orders ✅
 - Public directory of verified hospitals and pharmacies, with "near me" search.
 - Medicine database maintained by administrators. Publishing an entry requires a cited source. Entries hold no doses. Pharmacies can suggest missing medicines.
 - Pharmacy inventory with a full movement history. Stock never goes below zero, and expired stock must be written off before a new batch is added.
@@ -57,7 +57,7 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
   - Controlled medicines can't be ordered online.
   - Dispensing is all-or-nothing and safe against double-dispensing.
 - Pharmacy reports (orders, recorded amounts, top products, stock alerts), in Nepal time.
-- Since Phase 8 the end-to-end tests exercise inventory, medicine search, ordering, quoting and dispensing in a browser, for an order without a prescription. Ordering against a prescription is covered by API tests only. The report and medicine-admin pages have component tests.
+- Since Phase 8 the end-to-end tests exercise inventory, medicine search, ordering, quoting and dispensing in a browser, both for an order without a prescription and for a prescription-only medicine ordered against a doctor's prescription (the medicine cannot be added without it; the pharmacy matches its product to the prescription line). The report and medicine-admin pages have component tests.
 
 ### 6. Expenses and maps ✅ (live hospital search 🟡, Google 🟡)
 - **Expenses** (`/patient/expenses`, NPR):
@@ -125,7 +125,7 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - A doctor who typed "Dr." in their name appeared as "Dr. Dr." on prescriptions. The title is now kept separately at registration and on profile updates.
 
 ### 8. Testing, security and refinement ✅
-- **End-to-end tests** (Playwright, `e2e/`): 23 tests against the production build, with a test-only backend (in-memory MongoDB, the real API and worker, email kept in memory). The browser may not contact anything outside this machine. Flows covered:
+- **End-to-end tests** (Playwright, `e2e/`): 25 tests against the production build, with a test-only backend (in-memory MongoDB, the real API and worker, email kept in memory). The browser may not contact anything outside this machine. Flows covered:
   - patient registration, email confirmation, an expense and (since the Phase 9 follow-up) downloading their data;
   - doctor, pharmacy and hospital registration, documents, administrator verification, and a public listing only afterwards;
   - booking, confirmation, visit notes, a prescription and the patient's view of both;
@@ -179,6 +179,13 @@ Since Phase 8 the main flows run in a real (headless) Chromium browser against t
 - **Site pages** (About, How it works, Contact, Privacy, Terms) and the contact address are edited in Admin → Site pages: drafts with a live preview, publishing with a version check, every published version kept, and a legal-review record that covers only the version it reviewed. The texts were moved from the code unchanged; Privacy and Terms say they are not reviewed by a lawyer. `VITE_CONTACT_EMAIL` is gone.
 - **Medical specialisations** are managed in Admin → Specialisations: add, retire (doctors keep theirs), offer again, reorder. Registration and profile changes accept only active ones; the last active one cannot be retired.
 - **Kept in code on purpose:** the symptom rules (clinical content, changed only through reviewed code) and the emergency red-flag list bundled in the web app (it must work offline).
+
+### Two-factor sign-in ✅ (23 Dec 2026)
+
+- Optional for every account, in Account settings. Codes come from an authenticator app (TOTP, checked against the RFC 6238 test vectors); QR code drawn in the browser; secret encrypted with `MFA_ENCRYPTION_KEY`; ten single-use recovery codes stored as hashes.
+- Each code is accepted once; a sign-in token allows five wrong codes in five minutes. Turning it off or making new codes needs the password and a code. Emails and audit entries for every change.
+- Super Admins can reset it for someone who lost their phone and recovery codes, with a reason and an identity-check confirmation.
+- Not yet required for any role. Browser-tested in Chromium; not tested with every authenticator app (any RFC 6238 app should work).
 
 ### Follow-up after Phase 9 ✅
 - **Expiry dates follow Nepal's day.** Medicine batches and pharmacy licences used to expire at UTC midnight (05:45 in Nepal); all checks now share one cut-over at Nepal midnight (stock levels, public availability, quoting, dispensing, form checks, licence status), with a regression test at 23:59 and 00:01 Kathmandu time.

@@ -36,7 +36,7 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 |---|---|
 | Utilities | `client/src/utils/format.test.js`, `server/tests/unit/maps.test.js`, `server/tests/unit/validation-dates.test.js` |
 | Validation | `server/tests/unit/validation-dates.test.js`; field errors in `auth`, `expenses` and `organizations` integration tests; `client/src/hooks/useServerForm.test.jsx` |
-| Authentication logic | `server/tests/integration/auth.test.js` (refresh-token rotation and reuse detection, lockout, origin check, sessions) |
+| Authentication logic | `server/tests/integration/auth.test.js` (refresh-token rotation and reuse detection, lockout, origin check, sessions); `server/tests/unit/totp.test.js` (RFC 6238 test vectors) and `server/tests/integration/mfa.test.js` (two-factor setup, encrypted secret, codes accepted once, five-attempt limit, recovery codes, turning off, administrator reset) |
 | Authorization logic | `server/tests/unit/permissions.test.js`, `server/tests/integration/security-matrix.test.js` |
 | Business services | `server/tests/unit/error-handler.test.js`, `server/tests/integration/job-queue.test.js` and the integration tests per module |
 | Medical-rule evaluation | `server/tests/unit/symptoms-engine.test.js`, `server/tests/integration/medical-safety.test.js`, `client/src/data/redFlags.test.js` |
@@ -67,10 +67,11 @@ The end-to-end tests use ports 4310 (API), 4311 (test fixtures) and 5310 (web ap
 | Patient registration and login | `patient.spec.js` |
 | Doctor, hospital and pharmacy registration and verification | `verification.spec.js` |
 | Appointment booking, consultation, prescription creation | `care.spec.js` |
-| Medicine search, pharmacy order processing | `pharmacy.spec.js` |
+| Medicine search, pharmacy order processing (without and with a prescription) | `pharmacy.spec.js` |
 | Emergency hospital discovery (mobile) | `emergency.mobile.spec.js` |
 | Expense tracking | `patient.spec.js`, `pharmacy.spec.js` |
 | Personal data download | `patient.spec.js` |
+| Two-factor sign-in (setup, code, wrong code, recovery code) | `two-factor.spec.js` |
 | Accessibility of the public pages | `accessibility.spec.js` (14 pages), plus axe checks inside every flow |
 
 ### Security: attempts the backend must reject
@@ -125,8 +126,8 @@ This was done by hand; there is no automated mutation testing.
 
 ## Coverage (17 December 2026)
 
-- **Server:** 91.6% of lines, 74.5% of branches, 90.0% of functions (30 files, 213 tests).
-- **Client components:** 32.4% of lines across all client source files (22 files, 66 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+- **Server:** 91.9% of lines, 74.7% of branches, 90.2% of functions (32 files, 223 tests).
+- **Client components:** 32.5% of lines across all client source files (23 files, 69 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
 
 ## Continuous integration
 

@@ -20,8 +20,21 @@ independent security review or penetration test.
 - Users can list and end their sessions (`/api/auth/sessions`).
 - **Administrators:** there are no built-in accounts. The first Super Admin is created on the
   server with `npm run create-admin`.
-- Not implemented: two-factor sign-in. Consider it for Super Admin and organisation admin
-  accounts before real use.
+- **Two-factor sign-in** (optional, per account, in Account settings) with an authenticator app
+  (TOTP, RFC 6238):
+  - The secret is encrypted with AES-256-GCM using `MFA_ENCRYPTION_KEY`, which is never stored in
+    the database. Without the key, setup is switched off and the page says so.
+  - Ten single-use recovery codes are shown once and stored only as SHA-256 hashes.
+  - Each code is accepted once (a replayed code is refused). After the password, a sign-in token
+    lasts 5 minutes and allows 5 wrong codes; then the password is needed again.
+  - Turning it off or making new recovery codes needs the password and a code. Turning it on signs
+    out other devices. The person is emailed when it is turned on or off, when a recovery code is
+    used and when an administrator resets it; every change is in the audit log.
+  - **Administrator reset** (Admin → Users) is for people who lost both their phone and their
+    recovery codes. It needs a written reason and a confirmation that the person's identity was
+    checked outside the platform (for example a video call or in person, not only by email). It
+    is the weakest point of the scheme: decide who may do it and how identity is checked.
+  - It is not required for any role yet. Ask Super Admins and organisation owners to turn it on.
 
 ## Access control
 
@@ -103,6 +116,8 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
 
 ## Production checklist
 
+- [ ] `MFA_ENCRYPTION_KEY` set (`openssl rand -base64 32`), kept with the other secrets and in
+      the secrets backup, different per environment. Super Admins have two-factor sign-in on.
 - [ ] Long random `JWT_ACCESS_SECRET`, different per environment; rotate it if leaked (this signs
       everyone out after at most 15 minutes).
 - [ ] HTTPS only; `COOKIE_SECURE=true`; `TRUST_PROXY` matches the number of proxies.
@@ -125,7 +140,8 @@ Every rule is enforced on the server; the web app only hides what a user cannot 
 - **Retention and deletion.** Patients can download all their data (Account settings → Your data),
   but there is no self-service account closure, and retention periods are not decided. A proposed
   policy is in [data-retention.md](data-retention.md).
-- **Two-factor sign-in** is not implemented.
+- **Two-factor sign-in is optional** for every role, including Super Admins. Losing `MFA_ENCRYPTION_KEY` means
+  every person with it on needs a recovery code or an administrator reset.
 - **Field-level encryption** is not used; protection at rest depends on the database and disk.
 - **Rate limits fail open.** Counters are shared in MongoDB; if the database is unreachable,
   requests are allowed (and logged) instead of refused, so limits do not apply during an outage.

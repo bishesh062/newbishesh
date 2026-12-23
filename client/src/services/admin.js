@@ -8,6 +8,7 @@ export const adminApi = {
   decide: async (kind, id, body) => unwrap(await api.post(`/admin/verifications/${kind === 'practitioner' ? 'practitioners' : 'organizations'}/${id}/decision`, body)),
   users: async (params) => unwrapList(await api.get('/admin/users', { params })),
   setUserStatus: async (id, body) => unwrap(await api.patch(`/admin/users/${id}/status`, body)),
+  resetUserMfa: async (id, body) => unwrap(await api.post(`/admin/users/${id}/mfa-reset`, body)),
   organizations: async (params) => unwrapList(await api.get('/admin/organizations', { params })),
   auditLogs: async (params) => unwrapList(await api.get('/admin/audit-logs', { params })),
 };

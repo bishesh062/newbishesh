@@ -1,5 +1,5 @@
 /**
- * Account settings shared by every portal: personal details, password, notification
+ * Account settings shared by every portal: personal details, password, two-factor sign-in, notification
  * preferences, browser push and active sessions.
  */
 import { useState } from 'react';
@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Laptop, LogOut } from 'lucide-react';
 import { Alert, Button, Card, CheckboxField, LoadingBlock, PageHeader, SelectField, TextField } from '../../components/ui/index.js';
+import { TwoFactorSection } from '../../components/account/TwoFactorSection.jsx';
 import { PushNotificationsToggle } from '../../components/common/PushNotificationsToggle.jsx';
 import { useAuth } from '../../hooks/useAuth.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
@@ -24,6 +25,7 @@ export default function AccountSettingsPage() {
       <PageHeader title="Account settings" description="These settings apply to every portal you use with this account." />
       <ProfileSection />
       <PasswordSection />
+      <TwoFactorSection />
       <NotificationPreferencesSection />
       <SessionsSection />
       <DataExportSection />
