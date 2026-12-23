@@ -30,8 +30,10 @@ test('a patient turns on two-factor sign-in, then signs in with a code and with 
   await expectAccessible(page, 'two-factor setup');
   const secret = (await page.getByLabel('Setup key').textContent()).replace(/\s/g, '');
   expect(secret).toMatch(/^[A-Z2-7]{32}$/);
-  // The previous step's code (still accepted), so the sign-in below can use the current one.
-  await page.getByRole('textbox', { name: '6-digit code' }).fill(codeAt(secret, stepAt() - 1));
+  // The current code. The server accepts one 30-second step either side, so crossing a step
+  // boundary between here and the server does not matter; the sign-in below uses the next step's
+  // code, which is always newer than this one (each code is accepted once).
+  await page.getByRole('textbox', { name: '6-digit code' }).fill(codeAt(secret, stepAt()));
   await page.getByRole('button', { name: 'Turn on' }).click();
 
   // Recovery codes, shown once; "Done" waits until the person says they saved them.
@@ -53,7 +55,7 @@ test('a patient turns on two-factor sign-in, then signs in with a code and with 
   await page.getByRole('textbox', { name: '6-digit code' }).fill('000000' === codeAt(secret, stepAt()) ? '111111' : '000000');
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
   await expect(page.getByText(/That code is not right\. 4 attempt\(s\) left\./)).toBeVisible();
-  await page.getByRole('textbox', { name: '6-digit code' }).fill(codeAt(secret, stepAt()));
+  await page.getByRole('textbox', { name: '6-digit code' }).fill(codeAt(secret, stepAt() + 1));
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
   await expect(page).toHaveURL(/\/patient/);
 
