@@ -47,7 +47,9 @@ into it, what still needs qualified review, and how the rules are tested.
   verified are shown with a "not yet verified" label.
 - When none are configured, or the server cannot be reached, the page says so and tells people to
   call their local emergency number or go to the nearest hospital. The last loaded numbers are
-  kept on the device for offline use.
+  kept on the device and shown, with the date they were saved, when the server cannot be reached
+  (until 31 Dec 2026 the page said this but showed an empty list; fixed and covered by
+  `EmergencyPage.test.jsx`).
 - Nearby hospitals: verified platform hospitals and map results are labelled separately. The page
   states that a listing says nothing about beds, staff or an open emergency department. A slow map
   service never delays the instructions on the same page.
@@ -75,6 +77,11 @@ into it, what still needs qualified review, and how the rules are tested.
 
 - Prescriptions carry an integrity hash; amendments create new versions; revocation is recorded
   and shown.
+- Before issuing, the server compares the medicines with the patient's recorded allergies and
+  current medicines and flags duplicates (by name only). The doctor must tick that they reviewed
+  the warnings. The tick covers only the medicines it was given for: if the doctor changes a
+  medicine, the server checks again and any new warning needs its own tick (fixed 31 Dec 2026;
+  before, the old tick let new warnings through unseen).
 - Medication reminders are created only from the patient's own active prescription, with the
   prescriber's wording shown read-only, and the patient confirms the times match it. Unclear
   frequencies ask the patient to use times their doctor or pharmacist gave them.

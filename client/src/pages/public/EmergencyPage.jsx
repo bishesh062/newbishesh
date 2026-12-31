@@ -55,20 +55,24 @@ function EmergencyNumbers() {
   const { data: meta } = useMeta();
   const [district, setDistrict] = useState(() => cachedContacts()?.params?.district ?? '');
   const cache = cachedContacts();
+  // Saved numbers for the district on screen. React Query drops placeholder data once a request
+  // fails, so the offline fallback below uses this copy directly rather than relying on it.
+  const saved = cache && (cache.params?.district ?? '') === district ? cache.data : undefined;
   const query = useQuery({
     queryKey: ['emergency-contacts', district],
     queryFn: () => emergencyApi.contacts(district ? { district } : {}),
-    placeholderData: cache && (cache.params?.district ?? '') === district ? cache.data : undefined,
+    placeholderData: saved,
     retry: 1,
   });
   const districts = Object.values(meta?.provinces ?? {}).flat().sort();
-  const contacts = query.data ?? [];
+  const offlineCopy = query.isError && !query.data ? saved : undefined;
+  const contacts = query.data ?? offlineCopy ?? [];
   return (
     <section aria-labelledby="numbers-heading">
       <h2 id="numbers-heading" className="text-xl font-semibold">Emergency numbers</h2>
       <div className="mt-3 max-w-xs"><SelectField label="Show local numbers for" options={districts} placeholder="National numbers only" value={district} onChange={(e) => setDistrict(e.target.value)} /></div>
-      {query.isError && cache && <Alert tone="warning" className="mt-3">You appear to be offline. Showing numbers saved on {formatDateTime(cache.savedAt)}.</Alert>}
-      {query.isError && !cache && <Alert tone="error" className="mt-3">Could not load emergency numbers ({apiErrorMessage(query.error)}). Call your local emergency number.</Alert>}
+      {offlineCopy && <Alert tone="warning" className="mt-3">You appear to be offline. Showing numbers saved on {formatDateTime(cache.savedAt)}.</Alert>}
+      {query.isError && !query.data && !offlineCopy && <Alert tone="error" className="mt-3">Could not load emergency numbers ({apiErrorMessage(query.error)}). Call your local emergency number.</Alert>}
       {query.isPending && !query.data && <LoadingBlock label="Loading numbers…" />}
       {query.data && contacts.length === 0 && (
         <Alert tone="warning" className="mt-3" title="No numbers have been added yet">

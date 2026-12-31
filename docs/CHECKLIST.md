@@ -12,7 +12,7 @@ Nothing here is production-ready. See "Known gaps" before relying on any part of
 |---|---|---|
 | Lint (server, client, end-to-end tests) | `npm run lint` | clean |
 | Server tests (Vitest, supertest, in-memory MongoDB) | `npm test -w server` | 32 files, 223 tests passed (91.9% of lines) |
-| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 23 files, 69 tests passed (32.5% of all client source lines) |
+| Client tests (Vitest, jsdom, Testing Library) | `npm test -w client` | 27 files, 88 tests passed (37.1% of all client source lines) |
 | End-to-end tests (Playwright; Chromium, desktop and phone profile; production build) | `npm run test:e2e` | 25 tests passed (new: ordering against a prescription; two-factor sign-in) |
 | Dependency audit | `npm audit` | 0 known vulnerabilities |
 | Client production build | `npm run build` | succeeds |

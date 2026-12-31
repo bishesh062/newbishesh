@@ -121,13 +121,15 @@ A test that cannot fail proves nothing. Key safeguards were removed one at a tim
 | Symptom check accepting an expired session | `medical-safety.test.js` |
 | Age optional for an emergency | `medical-safety.test.js` |
 | Doctor profile cache fix (credential upload) | `DoctorProfilePage.test.jsx` |
+| Offline emergency numbers fallback | `EmergencyPage.test.jsx` |
+| Prescription warning tick limited to the warned medicines | `PrescriptionWriter.test.jsx` |
 
 This was done by hand; there is no automated mutation testing.
 
 ## Coverage (17 December 2026)
 
 - **Server:** 91.9% of lines, 74.7% of branches, 90.2% of functions (32 files, 223 tests).
-- **Client components:** 32.5% of lines across all client source files (23 files, 69 tests). Most pages are exercised by the end-to-end tests instead, which coverage does not count.
+- **Client components:** 37.1% of lines across all client source files (27 files, 88 tests; 31 Dec 2026, up from 32.5%). Most pages are exercised by the end-to-end tests instead, which coverage does not count. Added on 31 Dec: the emergency numbers, two-factor settings, the users admin page and the prescription writer.
 
 ## Continuous integration
 

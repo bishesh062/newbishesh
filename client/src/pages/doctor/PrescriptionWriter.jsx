@@ -34,7 +34,9 @@ function toPayload(values) {
 }
 
 export function PrescriptionForm({ initial, amend = false, onSubmit, submitting, serverError, warnings, onCancel }) {
-  const [acknowledged, setAcknowledged] = useState(false);
+  // The tick belongs to one set of warnings: when the server sends new ones, it is cleared.
+  const [acknowledgedFor, setAcknowledgedFor] = useState(null);
+  const acknowledged = Boolean(warnings) && acknowledgedFor === warnings;
   const { register, control, handleSubmit, setError, formState } = useServerForm({
     defaultValues: initial ?? { items: [EMPTY_ITEM], notes: '', validDays: 30, attest: false, ...(amend ? { reason: '' } : {}) },
   });
@@ -75,7 +77,7 @@ export function PrescriptionForm({ initial, amend = false, onSubmit, submitting,
         <Alert tone="warning" title="Please review before issuing">
           <ul className="list-disc pl-5">{warnings.map((w, i) => <li key={i}>{w.message}</li>)}</ul>
           <p className="mt-2 text-xs">These checks compare names only. They do not replace your clinical judgement or a full interaction check.</p>
-          <CheckboxField className="mt-2" label="I have reviewed these warnings and still want to issue this prescription" checked={acknowledged} onChange={(ev) => setAcknowledged(ev.target.checked)} />
+          <CheckboxField className="mt-2" label="I have reviewed these warnings and still want to issue this prescription" checked={acknowledged} onChange={(ev) => setAcknowledgedFor(ev.target.checked ? warnings : null)} />
         </Alert>
       )}
 
@@ -94,19 +96,27 @@ export function PrescriptionForm({ initial, amend = false, onSubmit, submitting,
 }
 
 /** Wraps PrescriptionForm with the create/amend API call and the warnings round-trip. */
+const medicineKey = (items) => JSON.stringify(items.map((i) => i.name.trim().toLowerCase()));
+
 function usePrescriptionSubmit(mutationFn, onDone) {
-  const [warnings, setWarnings] = useState(null);
+  // The warnings shown, and the medicines they were about. An acknowledgement is sent only while
+  // the medicines are unchanged, so swapping one for another gets its own warnings checked.
+  const [checked, setChecked] = useState(null);
+  const warnings = checked?.warnings ?? null;
   const mutation = useMutation({ mutationFn, onSuccess: onDone });
-  const submit = (payload, { acknowledgeWarnings, setError }) =>
+  const submit = (payload, { acknowledgeWarnings, setError }) => {
+    const key = medicineKey(payload.items);
+    const sameMedicines = checked?.key === key;
     mutation.mutate(
-      { ...payload, acknowledgeWarnings: Boolean(warnings?.length && acknowledgeWarnings) },
+      { ...payload, acknowledgeWarnings: Boolean(warnings?.length && acknowledgeWarnings && sameMedicines) },
       {
         onError: (err) => {
-          if (apiErrorCode(err) === 'PRESCRIPTION_WARNINGS') setWarnings(err.response.data.error.details);
+          if (apiErrorCode(err) === 'PRESCRIPTION_WARNINGS') setChecked({ key, warnings: err.response.data.error.details });
           else applyServerErrors(err, setError);
         },
       },
     );
+  };
   const serverError = mutation.isError && apiErrorCode(mutation.error) !== 'PRESCRIPTION_WARNINGS' ? apiErrorMessage(mutation.error) : null;
   return { submit, warnings, submitting: mutation.isPending, serverError };
 }
